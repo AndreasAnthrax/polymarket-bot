@@ -1,0 +1,35 @@
+#!/bin/bash
+# Polymarket Daily Paper Trade Loop
+# ===================================
+# Run this every day to check for arb opportunities.
+# Takes ~6 minutes. No arguments needed.
+#
+# Usage:
+#   chmod +x ~/Documents/polymarket-bot/paper_trade.sh
+#   ~/Documents/polymarket-bot/paper_trade.sh
+
+PYTHON=/opt/homebrew/bin/python3.11
+BOT_DIR="$HOME/Documents/polymarket-bot"
+
+echo "======================================"
+echo " Polymarket Paper Trader — $(date '+%Y-%m-%d %H:%M')"
+echo "======================================"
+
+# Step 1: Collect fresh prices for 5 minutes
+echo ""
+echo "[1/2] Collecting live prices (5 min)..."
+$PYTHON "$BOT_DIR/collector_ws.py" &
+COLLECTOR_PID=$!
+sleep 300
+kill $COLLECTOR_PID 2>/dev/null
+wait $COLLECTOR_PID 2>/dev/null
+echo "      Collector stopped."
+
+# Step 2: Scan for opportunities
+echo ""
+echo "[2/2] Scanning for arbitrage..."
+$PYTHON "$BOT_DIR/optimizer.py"
+
+echo ""
+echo "Done. Results saved to $BOT_DIR/trades.json"
+echo "If you saw a 🚨 above — it's time to build executor.py (Month 5)."

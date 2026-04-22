@@ -1,0 +1,50 @@
+{
+  "version": 1,
+  "start_date": "2026-05-07",
+  "end_date": "2026-05-21",
+  "starting_bankroll": 100.0,
+  "bankroll": 100.0,
+  "cumulative_pnl": 0.0,
+  "trade_count": 0,
+  "wins": 0,
+  "losses": 0,
+  "skipped_below_floor": 0,
+  "last_run_date": "2026-05-14",
+  "last_run_at": "2026-05-15T01:27:47.279036+00:00",
+  "frozen": false,
+  "frozen_reason": null,
+  "history": [
+    {
+      "date": "2026-05-07",
+      "opps_seen": 0,
+      "opps_taken": 0,
+      "deployed_$": 0,
+      "pnl_$": 0,
+      "bankroll_after_$": 100.0
+    },
+    {
+      "date": "2026-05-08",
+      "opps_seen": 0,
+      "opps_taken": 0,
+      "deployed_$": 0,
+      "pnl_$": 0,
+      "bankroll_after_$": 100.0
+    },
+    {
+      "date": "2026-05-11",
+      "opps_seen": 0,
+      "opps_taken": 0,
+      "deployed_$": 0,
+      "pnl_$": 0,
+      "bankroll_after_$": 100.0
+    },
+    {
+      "date": "2026-05-14",
+      "opps_seen": 0,
+      "opps_taken": 0,
+      "deployed_$": 0,
+      "pnl_$": 0,
+      "bankroll_after_$": 100.0
+    }
+  ]
+}

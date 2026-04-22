@@ -1,0 +1,13 @@
+{
+  "_comment": "Paper trade position sizing rules. Edit these before going live.",
+  "bankroll_dollars": 600,
+  "max_position_pct": 0.20,
+  "max_position_dollars": 120,
+  "mode": "paper",
+  "notes": [
+    "max_position_dollars = bankroll * max_position_pct = $600 * 20% = $120",
+    "Never allocate more than $120 to a single arb opportunity.",
+    "When live, set mode to 'live' and confirm executor.py --live explicitly.",
+    "Increase bankroll only after 2+ weeks of paper trading show positive EV."
+  ]
+}

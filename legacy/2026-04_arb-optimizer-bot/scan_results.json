@@ -1,0 +1,7 @@
+{
+  "scanned_at": "2026-05-04T12:05:24Z",
+  "n_opportunities": 0,
+  "best_net_per_dollar": 0,
+  "opportunities": [],
+  "_note": "Stub written by 2026-05-04 scheduled run. The optimizer does not currently overwrite this file on zero-opportunity runs, so the previous contents (scanned_at 2026-04-28) had become misleading — they listed 21 sum-of-YES > 1 sets across NHL/NBA/World Cup contender markets that are NOT actual arbs (legs aren't strictly disjoint, NO side prices near 1.00). The next non-empty optimizer run will overwrite this file."
+}

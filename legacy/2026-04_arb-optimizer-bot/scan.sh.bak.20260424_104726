@@ -1,0 +1,43 @@
+#!/bin/bash
+set -euo pipefail
+
+PYTHON="/opt/homebrew/bin/python3.11"
+BOT_DIR="$HOME/Documents/polymarket-bot"
+LOG_FILE="$BOT_DIR/scan.log"
+RUN_OUT="$BOT_DIR/scan_last_run.txt"
+STAMP=$(date '+%Y-%m-%d %H:%M:%S')
+CHANNEL_ID="1475170408750649386"
+
+{
+  echo "======================================"
+  echo "Polymarket scan start: $STAMP"
+  echo "======================================"
+  cd "$BOT_DIR"
+
+  echo "[1/2] Collecting live prices for 5 minutes..."
+  "$PYTHON" "$BOT_DIR/collector_ws.py" &
+  COLLECTOR_PID=$!
+  sleep 300
+  kill "$COLLECTOR_PID" 2>/dev/null || true
+  wait "$COLLECTOR_PID" 2>/dev/null || true
+  echo "Collector stopped."
+
+  echo "[2/2] Running optimizer..."
+  "$PYTHON" "$BOT_DIR/optimizer.py"
+
+  echo "Scan finished at $(date '+%Y-%m-%d %H:%M:%S')"
+  echo ""
+} | tee -a "$LOG_FILE" > "$RUN_OUT"
+
+SUMMARY=$(tail -n 40 "$RUN_OUT")
+if command -v openclaw >/dev/null 2>&1; then
+  openclaw sessions send --label jarvis "Polymarket daily scan finished for $STAMP.
+
+Discord target: $CHANNEL_ID
+
+\`\`\`
+$SUMMARY
+\`\`\`
+
+If there is a real arb signal, post a concise summary to Discord channel $CHANNEL_ID." >/dev/null 2>&1 || true
+fi

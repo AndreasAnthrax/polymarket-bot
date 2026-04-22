@@ -1,0 +1,173 @@
+======================================
+Polymarket scan start: 2026-05-14 21:29:08
+======================================
+[1/4] Collecting live prices for 5 seconds...
+Fetching active markets...
+Loaded 100 markets
+WebSocket connected
+
+Saved final snapshot. Goodbye.
+                             Polymarket Live Feed — 01:29:13 UTC                             
+┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━┳━━━━━━━━┳━━━━━━━━┳━━━━━━━━┓
+┃ Market                                                ┃    YES ┃     NO ┃    SUM ┃   EDGE ┃
+┡━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━╇━━━━━━━━╇━━━━━━━━╇━━━━━━━━┩
+│ Will bitcoin hit $1m before GTA VI?                   │  0.491 │  0.510 │  1.001 │        │
+│ GTA VI released before June 2026?                     │  0.011 │  0.990 │  1.001 │        │
+│ Will the Colorado Avalanche win the 2026 NHL Stanley… │  0.419 │  0.582 │  1.001 │        │
+│ Will the Cleveland Cavaliers win the 2026 NBA Finals… │  0.037 │  0.964 │  1.001 │        │
+│ Will the New York Knicks win the 2026 NBA Finals?     │  0.142 │  0.859 │  1.001 │        │
+│ Will the Minnesota Timberwolves win the 2026 NBA Fin… │  0.007 │  0.994 │  1.001 │        │
+│ Will the Detroit Pistons win the 2026 NBA Finals?     │  0.018 │  0.983 │  1.001 │        │
+│ Will Spain win the 2026 FIFA World Cup?               │  0.166 │  0.835 │  1.001 │        │
+│ Will France win the 2026 FIFA World Cup?              │  0.174 │  0.827 │  1.001 │        │
+│ Will Germany win the 2026 FIFA World Cup?             │  0.052 │  0.949 │  1.001 │        │
+│ Will Netherlands win the 2026 FIFA World Cup?         │  0.035 │  0.966 │  1.001 │        │
+│ Will USA win the 2026 FIFA World Cup?                 │  0.016 │  0.985 │  1.001 │        │
+│ Will Uruguay win the 2026 FIFA World Cup?             │  0.011 │  0.990 │  1.001 │        │
+│ Will Mexico win the 2026 FIFA World Cup?              │  0.011 │  0.990 │  1.001 │        │
+│ Will Belgium win the 2026 FIFA World Cup?             │  0.019 │  0.982 │  1.001 │        │
+│ Will Colombia win the 2026 FIFA World Cup?            │  0.017 │  0.984 │  1.001 │        │
+│ Will Japan win the 2026 FIFA World Cup?               │  0.021 │  0.980 │  1.001 │        │
+│ Will Norway win the 2026 FIFA World Cup?              │  0.023 │  0.978 │  1.001 │        │
+│ Will Canada win the 2026 FIFA World Cup?              │  0.005 │  0.996 │  1.001 │        │
+│ Will Tunisia win the 2026 FIFA World Cup?             │  0.003 │  0.998 │  1.001 │        │
+│ Will Ecuador win the 2026 FIFA World Cup?             │  0.008 │  0.993 │  1.001 │        │
+│ Will Paraguay win the 2026 FIFA World Cup?            │  0.004 │  0.997 │  1.001 │        │
+│ Will New Zealand win the 2026 FIFA World Cup?         │  0.002 │  0.999 │  1.001 │        │
+│ Will Australia win the 2026 FIFA World Cup?           │  0.003 │  0.998 │  1.001 │        │
+│ Will Iran win the 2026 FIFA World Cup?                │  0.002 │  0.999 │  1.001 │        │
+│ Will Uzbekistan win the 2026 FIFA World Cup?          │  0.002 │  0.999 │  1.001 │        │
+│ Will South Korea win the 2026 FIFA World Cup?         │  0.004 │  0.997 │  1.001 │        │
+│ Will Jordan win the 2026 FIFA World Cup?              │  0.002 │  0.999 │  1.001 │        │
+│ Will Morocco win the 2026 FIFA World Cup?             │  0.016 │  0.985 │  1.001 │        │
+│ Will South Africa win the 2026 FIFA World Cup?        │  0.002 │  0.999 │  1.001 │        │
+│ Will Senegal win the 2026 FIFA World Cup?             │  0.008 │  0.993 │  1.001 │        │
+│ Will Ivory Coast win the 2026 FIFA World Cup?         │  0.004 │  0.997 │  1.001 │        │
+│ Will Ghana win the 2026 FIFA World Cup?               │  0.003 │  0.998 │  1.001 │        │
+│ Will Egypt win the 2026 FIFA World Cup?               │  0.004 │  0.997 │  1.001 │        │
+│ Will Algeria win the 2026 FIFA World Cup?             │  0.003 │  0.998 │  1.001 │        │
+│ Will Cape Verde win the 2026 FIFA World Cup?          │  0.002 │  0.999 │  1.001 │        │
+│ Will Qatar win the 2026 FIFA World Cup?               │  0.002 │  0.999 │  1.001 │        │
+│ Will Saudi Arabia win the 2026 FIFA World Cup?        │  0.002 │  0.999 │  1.001 │        │
+│ Will Scotland win the 2026 FIFA World Cup?            │  0.004 │  0.997 │  1.001 │        │
+│ Will Switzerland win the 2026 FIFA World Cup?         │  0.012 │  0.989 │  1.001 │        │
+│ Will Austria win the 2026 FIFA World Cup?             │  0.006 │  0.995 │  1.001 │        │
+│ Will Croatia win the 2026 FIFA World Cup?             │  0.011 │  0.990 │  1.001 │        │
+│ Will Haiti win the 2026 FIFA World Cup?               │  0.002 │  0.999 │  1.001 │        │
+│ Will Curaçao win the 2026 FIFA World Cup?             │  0.002 │  0.999 │  1.001 │        │
+│ Will Panama win the 2026 FIFA World Cup?              │  0.002 │  0.999 │  1.001 │        │
+│ Will Sweden win the 2026 FIFA World Cup?              │  0.006 │  0.995 │  1.001 │        │
+│ Will Congo DR win the 2026 FIFA World Cup?            │  0.002 │  0.999 │  1.001 │        │
+│ Will Iraq win the 2026 FIFA World Cup?                │  0.002 │  0.999 │  1.001 │        │
+│ Will Bosnia-Herzegovina win the 2026 FIFA World Cup?  │  0.003 │  0.998 │  1.001 │        │
+│ Will Czechia win the 2026 FIFA World Cup?             │  0.003 │  0.998 │  1.001 │        │
+│ Will Turkiye win the 2026 FIFA World Cup?             │  0.007 │  0.994 │  1.001 │        │
+│ Will Gavin Newsom win the 2028 Democratic presidenti… │  0.241 │  0.760 │  1.001 │        │
+│ Will Pete Buttigieg win the 2028 Democratic presiden… │  0.043 │  0.958 │  1.001 │        │
+│ Will Josh Shapiro win the 2028 Democratic presidenti… │  0.047 │  0.954 │  1.001 │        │
+│ Will Wes Moore win the 2028 Democratic presidential … │  0.014 │  0.987 │  1.001 │        │
+│ Will Stephen A. Smith win the 2028 Democratic presid… │  0.011 │  0.990 │  1.001 │        │
+│ Will Gretchen Whitmer win the 2028 Democratic presid… │  0.012 │  0.989 │  1.001 │        │
+│ Will Andy Beshear win the 2028 Democratic presidenti… │  0.028 │  0.973 │  1.001 │        │
+│ Will Mark Cuban win the 2028 Democratic presidential… │  0.010 │  0.991 │  1.001 │        │
+│ Will J.B. Pritzker win the 2028 Democratic president… │  0.017 │  0.984 │  1.001 │        │
+│ Will Raphael Warnock win the 2028 Democratic preside… │  0.008 │  0.993 │  1.001 │        │
+│ Will Cory Booker win the 2028 Democratic presidentia… │  0.010 │  0.991 │  1.001 │        │
+│ Will Tim Walz win the 2028 Democratic presidential n… │  0.007 │  0.994 │  1.001 │        │
+│ Will Michelle Obama win the 2028 Democratic presiden… │  0.015 │  0.986 │  1.001 │        │
+│ Will Mark Kelly win the 2028 Democratic presidential… │  0.023 │  0.978 │  1.001 │        │
+│ Will Rahm Emanuel win the 2028 Democratic presidenti… │  0.026 │  0.975 │  1.001 │        │
+│ Will Gina Raimondo win the 2028 Democratic president… │  0.008 │  0.993 │  1.001 │        │
+│ Will Zohran Mamdani win the 2028 Democratic presiden… │  0.008 │  0.993 │  1.001 │        │
+│ Will Roy Cooper win the 2028 Democratic presidential… │  0.011 │  0.990 │  1.001 │        │
+│ Will John Fetterman win the 2028 Democratic presiden… │  0.010 │  0.991 │  1.001 │        │
+│ Will Jared Polis win the 2028 Democratic presidentia… │  0.008 │  0.993 │  1.001 │        │
+│ Will Jon Stewart win the 2028 Democratic presidentia… │  0.013 │  0.988 │  1.001 │        │
+│ Will Barack Obama win the 2028 Democratic presidenti… │  0.008 │  0.993 │  1.001 │        │
+│ Will the San Antonio Spurs win the 2026 NBA Finals?   │  0.210 │  0.791 │  1.001 │        │
+│ Will England win the 2026 FIFA World Cup?             │  0.115 │  0.886 │  1.001 │        │
+│ Will Brazil win the 2026 FIFA World Cup?              │  0.092 │  0.909 │  1.001 │        │
+│ Will Argentina win the 2026 FIFA World Cup?           │  0.087 │  0.914 │  1.001 │        │
+│ Will Portugal win the 2026 FIFA World Cup?            │  0.082 │  0.919 │  1.001 │        │
+│ Xi Jinping out before 2027?                           │  0.071 │  0.930 │  1.001 │        │
+│ Will Alexandria Ocasio-Cortez win the 2028 Democrati… │  0.088 │  0.913 │  1.001 │        │
+│ Will Jon Ossoff win the 2028 Democratic presidential… │  0.064 │  0.937 │  1.001 │        │
+│ Will Kamala Harris win the 2028 Democratic president… │  0.094 │  0.908 │  1.002 │        │
+│ Will the Anaheim Ducks win the 2026 NHL Stanley Cup?  │  0.020 │  0.983 │  1.003 │        │
+│ Will the Vegas Golden Knights win the 2026 NHL Stanl… │  0.108 │  0.899 │  1.007 │        │
+│ Will Harvey Weinstein be sentenced to between 20 and… │  0.249 │  0.759 │  1.008 │        │
+│ Will the Buffalo Sabres win the 2026 NHL Stanley Cup… │  0.020 │  0.988 │  1.008 │        │
+│ New Playboi Carti Album before GTA VI?                │  0.540 │  0.470 │  1.010 │        │
+│ Will Jesus Christ return before GTA VI?               │  0.490 │  0.520 │  1.010 │        │
+│ Will China invades Taiwan before GTA VI?              │  0.510 │  0.500 │  1.010 │        │
+│ Will Harvey Weinstein be sentenced to less than 5 ye… │  0.111 │  0.899 │  1.010 │        │
+│ Will the Oklahoma City Thunder win the 2026 NBA Fina… │  0.600 │  0.410 │  1.010 │        │
+│ Will MegaETH perform an airdrop by June 30?           │  0.290 │  0.720 │  1.010 │        │
+│ Will Harvey Weinstein be sentenced to more than 30 y… │  0.083 │  0.929 │  1.012 │        │
+│ Will the Montreal Canadiens win the 2026 NHL Stanley… │  0.110 │  0.905 │  1.015 │        │
+│ New Rihanna Album before GTA VI?                      │  0.560 │  0.460 │  1.020 │        │
+│ Trump out as President before GTA VI?                 │  0.520 │  0.500 │  1.020 │        │
+│ Will the Carolina Hurricanes win the 2026 NHL Stanle… │  0.380 │  0.640 │  1.020 │        │
+│ Will Harvey Weinstein be sentenced to between 5 and … │  0.070 │  0.956 │  1.026 │        │
+│ Will Harvey Weinstein be sentenced to between 10 and… │  0.260 │  0.770 │  1.030 │        │
+│ Will Harvey Weinstein be sentenced to no prison time… │  0.316 │  0.718 │  1.034 │        │
+└───────────────────────────────────────────────────────┴────────┴────────┴────────┴────────┘
+WebSocket | 100 markets | 0 arb signals | last save: never                                   Collector stopped.
+[2/4] Running optimizer...
+Polymarket Arbitrage Optimizer — Month 4
+==================================================
+Loading prices from DB...
+  210 markets with live prices
+Loading constraint clusters...
+  32 mutex clusters
+  Cluster 1 (6 markets): Will Harvey Weinstein be sentenced to be...
+  Cluster 2 (16 markets): 553852...
+  Cluster 3 (16 markets): Will the Los Angeles Lakers win the 2026...
+  Cluster 4 (48 markets): Will South Africa win the 2026 FIFA Worl...
+  Cluster 5 (2 markets): Will Gavin Newsom win the 2028 US Presid...
+  Cluster 6 (2 markets): Will Alexandria Ocasio-Cortez win the 20...
+  Cluster 7 (3 markets): Will Pete Buttigieg win the 2028 US Pres...
+  Cluster 8 (2 markets): Will Josh Shapiro win the 2028 Democrati...
+  Cluster 9 (2 markets): Will Wes Moore win the 2028 US President...
+  Cluster 10 (2 markets): Will Stephen A. Smith win the 2028 Democ...
+  Cluster 11 (2 markets): Will Kamala Harris win the 2028 US Presi...
+  Cluster 12 (2 markets): Will Gretchen Whitmer win the 2028 US Pr...
+  Cluster 13 (2 markets): Will Andy Beshear win the 2028 US Presid...
+  Cluster 14 (2 markets): Will Jon Ossoff win the 2028 US Presiden...
+  Cluster 15 (2 markets): Will JB Pritzker win the 2028 US Preside...
+  Cluster 16 (2 markets): Will Tim Walz win the 2028 US Presidenti...
+  Cluster 17 (2 markets): Will Michelle Obama win the 2028 Democra...
+  Cluster 18 (2 markets): Will Zohran Mamdani win the 2028 Democra...
+  Cluster 19 (2 markets): Will Chelsea Clinton win the 2028 Democr...
+  Cluster 20 (2 markets): Will Phil Murphy win the 2028 Democratic...
+  Cluster 21 (2 markets): Will LeBron James win the 2028 US Presid...
+  Cluster 22 (2 markets): Will Dwayne 'The Rock' Johnson win the 2...
+  Cluster 23 (2 markets): Will Kim Kardashian win the 2028 Democra...
+  Cluster 24 (2 markets): Will Ro Khanna win the 2028 Democratic p...
+  Cluster 25 (2 markets): Will James Talarico win the 2028 US Pres...
+  Cluster 26 (2 markets): Will J.D. Vance win the 2028 Republican ...
+  Cluster 27 (2 markets): Will Marco Rubio win the 2028 US Preside...
+  Cluster 28 (2 markets): Will Glenn Youngkin win the 2028 Republi...
+  Cluster 29 (2 markets): Will Tulsi Gabbard win the 2028 Republic...
+  Cluster 30 (5 markets): Will Donald Trump win the 2028 Republica...
+  Cluster 31 (2 markets): Will Nikki Haley win the 2028 Republican...
+  Cluster 32 (2 markets): Will Ron DeSantis win the 2028 Republica...
+
+Scanning for YES-side arbitrage...
+Scanning for NO-side arbitrage...
+
+No opportunities above threshold right now.
+  Threshold: net profit > 3% after 2% fees
+  Try running collector_ws.py to refresh prices, then re-run.
+Saved 0 opportunities (0 YES, 0 NO) → /Users/andydominguez/Documents/polymarket-bot/trades.json
+
+Next step: paper trade for 2 weeks, then build executor.py (Month 5)
+[3/4] Building summary...
+Scanned 100 live markets; optimizer used 210 priced markets across 32 constraint clusters.
+Found 0 arb opportunities above threshold.
+Threshold is net profit >3% after 2% fees, so nothing worth paper-trading this run.
+[scan_summary] wrote /Users/andydominguez/Documents/polymarket-bot/scan_summary.txt (171 bytes)
+[4/4] Running paper-trade sim (bankroll-tracking; appends to scan_summary.txt)...
+[paper_sim] 2026-05-14 status=IDEMPOTENT bankroll=$100.00 opps_seen=0 taken=0 deployed=$0.00 pnl=$+0.00
+Scan finished at 2026-05-14 21:29:14
+

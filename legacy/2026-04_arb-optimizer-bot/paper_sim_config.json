@@ -1,0 +1,25 @@
+{
+  "_comment": "paper_sim.py config. Edit then re-run scan.sh / paper_sim.py.",
+  "starting_bankroll": 100.0,
+  "start_date": "2026-05-07",
+  "end_date": "2026-05-21",
+  "min_net_profit_pct": 3.0,
+  "fee_rate": 0.02,
+  "kelly_fraction": 0.5,
+  "max_bet_pct_of_bankroll": 0.25,
+  "min_bet_dollars": 1.0,
+  "fill_probability": 0.9,
+  "failure_loss_fraction": 0.1,
+  "history_keep": 30,
+  "_notes": [
+    "starting_bankroll       \u2014 one-time stake at start of window.",
+    "start_date / end_date   \u2014 sim is dormant outside this range; frozen after end_date.",
+    "min_net_profit_pct      \u2014 only opps with net% >= this trigger a bet.",
+    "kelly_fraction          \u2014 0.5 = half-Kelly. 1.0 = full Kelly. 0.25 = quarter.",
+    "max_bet_pct_of_bankroll \u2014 hard cap per opp. 0.25 = 25% of current bankroll.",
+    "min_bet_dollars         \u2014 bets below this floor are skipped.",
+    "fill_probability        \u2014 assumed prob ALL legs of an arb fill at quoted prices.",
+    "failure_loss_fraction   \u2014 loss as fraction of stake if fill fails.",
+    "history_keep            \u2014 daily entries retained inline in paper_state.json."
+  ]
+}

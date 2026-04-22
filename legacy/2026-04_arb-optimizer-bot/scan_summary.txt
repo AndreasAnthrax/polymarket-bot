@@ -1,0 +1,21 @@
+Polymarket morning scan — 2026-05-14 21:35
+
+Status: OK
+Markets scanned: 210
+Constraint clusters: 32
+Opportunities found: 0
+
+No arb opportunities above threshold right now.
+
+──────── paper sim ────────
+[idempotent — already ran today; state unchanged]
+Polymarket paper sim — 2026-05-14
+
+Status: IDEMPOTENT
+Window: 2026-05-07 → 2026-05-21
+Starting bankroll: $100.00
+Current bankroll:  $100.00
+Cumulative P&L:    $+0.00 (+0.00%)
+Trades booked:     0 (wins 0, losses 0)
+
+Today: opps_taken=0, deployed=$0.00, P&L=$+0.00
