@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>com.andy.polymarket-whale</string>
+
+    <key>ProgramArguments</key>
+    <array>
+        <string>/Users/andydominguez/Documents/polymarket-latency-bot/.venv/bin/python</string>
+        <string>whale_watcher.py</string>
+    </array>
+
+    <key>WorkingDirectory</key>
+    <string>/Users/andydominguez/Documents/polymarket-latency-bot</string>
+
+    <key>RunAtLoad</key>
+    <true/>
+
+    <key>KeepAlive</key>
+    <true/>
+
+    <key>ThrottleInterval</key>
+    <integer>10</integer>
+
+    <key>StandardOutPath</key>
+    <string>/Users/andydominguez/Library/Logs/polymarket-latency-bot/whale.out.log</string>
+    <key>StandardErrorPath</key>
+    <string>/Users/andydominguez/Library/Logs/polymarket-latency-bot/whale.err.log</string>
+
+    <key>EnvironmentVariables</key>
+    <dict>
+        <key>PATH</key>
+        <string>/usr/local/bin:/usr/bin:/bin:/opt/homebrew/bin</string>
+        <key>PYTHONUNBUFFERED</key>
+        <string>1</string>
+    </dict>
+</dict>
+</plist>

@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>com.andy.polymarket-latency</string>
+
+    <key>ProgramArguments</key>
+    <array>
+        <string>/Users/andydominguez/Documents/polymarket-latency-bot/.venv/bin/python</string>
+        <string>latency_signal.py</string>
+    </array>
+
+    <key>WorkingDirectory</key>
+    <string>/Users/andydominguez/Documents/polymarket-latency-bot</string>
+
+    <!-- Start when this LaunchAgent is loaded (i.e., at login + on `launchctl load`). -->
+    <key>RunAtLoad</key>
+    <true/>
+
+    <!-- Restart on any exit. WS bots are supposed to run forever; any exit is a crash. -->
+    <key>KeepAlive</key>
+    <true/>
+
+    <!-- Don't restart-spam if a startup bug exits in <10s. -->
+    <key>ThrottleInterval</key>
+    <integer>10</integer>
+
+    <!-- Logs (created by install_schedule.sh). Note: stdout/stderr only —
+         the bot's rich.console output uses stdout, errors go to stderr. -->
+    <key>StandardOutPath</key>
+    <string>/Users/andydominguez/Library/Logs/polymarket-latency-bot/latency.out.log</string>
+    <key>StandardErrorPath</key>
+    <string>/Users/andydominguez/Library/Logs/polymarket-latency-bot/latency.err.log</string>
+
+    <!-- LaunchAgents inherit a minimal env; ensure venv-local python finds basics. -->
+    <key>EnvironmentVariables</key>
+    <dict>
+        <key>PATH</key>
+        <string>/usr/local/bin:/usr/bin:/bin:/opt/homebrew/bin</string>
+        <!-- Force unbuffered stdout so the log file updates in real time, not on flush. -->
+        <key>PYTHONUNBUFFERED</key>
+        <string>1</string>
+    </dict>
+</dict>
+</plist>
