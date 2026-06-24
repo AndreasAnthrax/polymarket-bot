@@ -1,0 +1,30 @@
+# secrets — never commit
+.env
+.env.*
+cookies.txt
+
+# runtime data / ledgers / databases
+*.db
+*.db-shm
+*.db-wal
+*.jsonl
+trades.json
+paper_state.json
+permissive_state.json
+
+# logs / run outputs / scratch
+*.log
+*.runlog
+*.out
+*.err
+
+# generated text briefs/summaries (reports/*.md ARE tracked)
+*.txt
+
+# caches / compiled
+__pycache__/
+*.pyc
+gamma_meta_cache.json
+
+# backups
+.bak/

@@ -1,0 +1,21 @@
+{
+  "enabled": true,
+  "require_neg_risk_group": true,
+  "_doc": "EXTRA safety layer on top of optimizer.cluster_is_exhaustive (which STAYS — this does not replace it). Blocks the ARB label for (a) multi-candidate SPORTS tournament-winner markets (the 2026-06-06 French-Open class: 'Will <player> win the <tournament>?' — even a complete-looking draw is unsafe because a favorite can withdraw/retire, turning the partition non-exhaustive at resolution), and (b) any cluster NOT backed by a Polymarket negRisk group (mutex must be on-chain-proven, not just text-similarity). A blocked cluster is dropped from trades.json (conceptually CANDIDATE_CLUSTER, never a tradeable arb). REVERSE: set enabled=false → optimizer falls back to existing-guard-only behavior. Patterns are case-insensitive Python regexes matched against each leg's question.",
+  "sports_tournament_patterns": [
+    "win the .*\\bopen\\b",
+    "win the .*championship",
+    "win the .*\\bcup\\b",
+    "win the .*\\bfinals?\\b",
+    "win the .*masters",
+    "win the .*grand prix",
+    "win the .*tournament",
+    "win the .*\\bleague\\b",
+    "win the .*trophy",
+    "win the .*\\btitle\\b",
+    "win the .*world cup",
+    "win the .*super bowl",
+    "win .*roland garros",
+    "win the .*\\b(nba|nfl|mlb|nhl|wnba|ncaa|uefa|fifa)\\b"
+  ]
+}
