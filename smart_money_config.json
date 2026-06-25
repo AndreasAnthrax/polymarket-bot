@@ -1,0 +1,27 @@
+{
+  "_comment": "smart_money_sim.py defaults. Trader-quality thresholds ported from MrFadiAi/Polymarket-bot smart-money-service.ts; copy-sizing is our own paper convention. All paper/backtest — no orders.",
+  "leaderboard_period": "month",
+  "top_n": 40,
+  "qualify": {
+    "min_winrate": 0.60,
+    "min_profit_factor": 1.5,
+    "min_consistency": 0.70,
+    "min_total_pnl": 500.0,
+    "whale_max_share": 0.30,
+    "min_closed": 15,
+    "consistency_window": 20
+  },
+  "copy": {
+    "size_scale": 0.10,
+    "max_size_usd": 50.0,
+    "slippage_c": 1.0,
+    "fee_c": 0.0
+  },
+  "limits": {
+    "lookback_days": 35,
+    "max_trades_per_trader": 400,
+    "max_closed_pages": 4,
+    "max_trade_pages": 4,
+    "resolve_cache_markets": 4000
+  }
+}

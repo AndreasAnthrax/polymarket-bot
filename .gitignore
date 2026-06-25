@@ -3,14 +3,26 @@
 .env.*
 cookies.txt
 
+# local / editor / OS
+.claude/
+.DS_Store
+
 # runtime data / ledgers / databases
 *.db
-*.db-shm
-*.db-wal
+*.db-*
+*.sqlite
+*.sqlite3
 *.jsonl
+*.csv
 trades.json
 paper_state.json
 permissive_state.json
+forecaster_watch.json
+
+# generated data (large, regenerated)
+constraints.json
+collector_watchlist.json
+gamma_meta_cache.json
 
 # logs / run outputs / scratch
 *.log
@@ -21,10 +33,12 @@ permissive_state.json
 # generated text briefs/summaries (reports/*.md ARE tracked)
 *.txt
 
+# screenshots / binary scan artifacts
+scans/*.png
+
 # caches / compiled
 __pycache__/
 *.pyc
-gamma_meta_cache.json
 
 # backups
 .bak/
