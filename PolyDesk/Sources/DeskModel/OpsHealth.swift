@@ -51,6 +51,13 @@ public struct JobSpec: Equatable, Sendable, Identifiable {
         // digest, which is why the digest's day-trade line always describes the prior session.
         JobSpec(id: "daytrade", label: "Day-trade lab + learning", scheduledAt: (16, 10),
                 evidence: .runlog("day_trade.runlog")),
+        // 2026-08-21: migrated off openclaw agent-relay crons, which reported `ok` for a full
+        // day while both briefs sat 24h stale. They run via poly_lane_run.sh, which refuses to
+        // repost a brief whose mtime did not advance.
+        JobSpec(id: "lpreward", label: "LP-reward scan", scheduledAt: (9, 30),
+                evidence: .runlog("lp_lane.runlog")),
+        JobSpec(id: "toxicity", label: "Crypto toxicity measure", scheduledAt: (12, 30),
+                evidence: .runlog("toxicity_lane.runlog")),
         // NOTE: live_pulse.sh is deliberately NOT here. `daily` means "lane with a daily
         // slot to be overdue against", an invariant CronHealthTests enforces. A 15-minute
         // lane has no such slot; its liveness shows up as the freshness of the files it
