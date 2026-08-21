@@ -144,3 +144,27 @@ Windows are fetched separately via gamma's `end_date_min`/`end_date_max`. A firs
 endDate-ascending list and returned 751 rows that were *all* inside 7 days — same-day sports
 micro-markets outnumber everything else roughly 6:1 — so days 8-30 never got sampled and read as
 "nothing resolving".
+
+## Cron ↔ artifact correlation (added 2026-08-21)
+
+A gateway cron's `status` reports whether the **agent replied**, not whether the work landed.
+Three lanes have now lied this way: JARVIS returned empty text, smart_money detached with
+`nohup … & disown`, and on 2026-08-21 both LP-reward and crypto-toxicity reported `ok` while their
+briefs sat 32h and 29h stale — running either script by hand exited 0 in seconds.
+
+So `ok` is not evidence. `CronArtifact` cross-checks each cron against the file it is supposed to
+refresh and asks the only question that catches this class: **did the artifact change after the run
+that claimed success?** A cron whose artifact predates its own last `ok` run is
+`.producedNothing`, shown at the TOP of Intel → Ops Health — a green cron with a dead lane is worse
+than a red one, because nothing else on the board will ever mention it. These also count toward
+`DeskSnapshot.lanesDown`, so they reach the dashboard banner and the menu-bar `⚠️`.
+
+The mapping (cron name fragment → artifact) is derived from the crons' own payloads and is
+deliberately **partial**: an unmapped cron reports `.unverifiable`, never "healthy". Inventing a
+mapping would manufacture false alarms, which is how a health board loses its credibility.
+Disabled and never-run crons are likewise `.unverifiable`, and an already-erroring cron stays
+`.failing` rather than being double-counted here.
+
+Grace is 1h: `cron_run_logs.ts` is the run END while the artifact is written partway through, so
+the artifact is legitimately a little older. The failure being hunted shows up as a 24h+ gap, so a
+wide grace costs nothing in detection and buys immunity from false alarms on slow scripts.

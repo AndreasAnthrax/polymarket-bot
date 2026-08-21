@@ -73,6 +73,7 @@ public struct SnapshotLoader: Sendable {
 
         snapshot.trials = trialsReport(previous: previous.trials)
         snapshot.cronJobs = cronJobs(previous: previous.cronJobs)
+        snapshot.artifactTimes = artifactTimes()
         snapshot.tripwires = tripwires()
         snapshot.miniBriefs = miniBriefs()
         snapshot.lessons = rawText("lessons.md", previous: previous.lessons)
@@ -218,6 +219,21 @@ public struct SnapshotLoader: Sendable {
             kept.error = "\(error)"       // busy writer / gateway upgrade: reuse last-good list
             return kept
         }
+    }
+
+    /// mtimes for every file a gateway cron claims to produce. Cheap: a handful of stats.
+    /// A missing file is simply absent from the map — CronArtifact reports that as
+    /// `.artifactMissing` rather than silently treating it as fresh.
+    private func artifactTimes() -> [String: Date] {
+        var out: [String: Date] = [:]
+        for (_, name) in CronArtifact.mapping {
+            let url = root.appendingPathComponent(name)
+            if let attrs = try? FileManager.default.attributesOfItem(atPath: url.path),
+               let mtime = attrs[.modificationDate] as? Date {
+                out[name] = mtime
+            }
+        }
+        return out
     }
 
     private func tripwires() -> [Tripwire] {

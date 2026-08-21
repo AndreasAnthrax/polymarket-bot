@@ -168,3 +168,91 @@ private func makeFixtureDB() throws -> URL {
         #expect(snapshot.lanesDown == 0)
     }
 }
+
+@Suite struct CronArtifactCorrelationTests {
+    private func job(_ name: String, status: String?, ranHoursAgo: Double?,
+                     enabled: Bool = true) -> CronJobHealth {
+        CronJobHealth(jobID: name, name: name, enabled: enabled, status: status,
+                      lastRunAt: ranHoursAgo.map { Date(timeIntervalSinceNow: -$0 * 3600) },
+                      nextRunAt: nil, error: status == "error" ? "boom" : nil,
+                      scheduleExpr: nil, model: nil, durationMS: nil)
+    }
+    private func ago(_ hours: Double) -> Date { Date(timeIntervalSinceNow: -hours * 3600) }
+
+    @Test func catchesGreenCronWithDeadLane() {
+        // The real 2026-08-21 case: LP-reward ran 8h ago reporting ok, lp_brief.txt was 32h old.
+        let results = CronArtifact.correlate(
+            jobs: [job("MARKET LP-reward scan daily", status: "ok", ranHoursAgo: 8)],
+            artifactTimes: ["lp_brief.txt": ago(32)])
+        let r = results[0]
+        #expect(r.artifact == "lp_brief.txt")
+        #expect(r.outcome.isSilentFailure)
+        if case .producedNothing(let staleBy) = r.outcome {
+            #expect(abs(staleBy - 24 * 3600) < 120)   // artifact 24h older than the run
+        } else {
+            Issue.record("expected producedNothing, got \(r.outcome)")
+        }
+        #expect(results.silentFailures.count == 1)
+    }
+
+    @Test func freshArtifactIsHealthy() {
+        let results = CronArtifact.correlate(
+            jobs: [job("MARKET crypto-toxicity measure daily", status: "ok", ranHoursAgo: 3)],
+            artifactTimes: ["toxicity_brief.txt": ago(3.2)])
+        #expect(results[0].outcome == .healthy)
+        #expect(results.silentFailures.isEmpty)
+    }
+
+    @Test func graceAbsorbsWriteDuringRun() {
+        // cron_run_logs.ts is the run END; the artifact is written partway through, so it is
+        // legitimately a bit older. A slow script must not read as a silent failure.
+        let results = CronArtifact.correlate(
+            jobs: [job("MARKET LP-reward scan daily", status: "ok", ranHoursAgo: 1)],
+            artifactTimes: ["lp_brief.txt": ago(1.4)])
+        #expect(results[0].outcome == .healthy)
+    }
+
+    @Test func erroringCronIsNotReclassified() {
+        // Already loud via failingCronJobs — this correlation must not double-count it.
+        let results = CronArtifact.correlate(
+            jobs: [job("MARKET LP-reward scan daily", status: "error", ranHoursAgo: 2)],
+            artifactTimes: ["lp_brief.txt": ago(99)])
+        #expect(results[0].outcome == .failing)
+        #expect(results.silentFailures.isEmpty)
+    }
+
+    @Test func unmappedAndDisabledAreNotAccusations() {
+        let results = CronArtifact.correlate(
+            jobs: [job("Gateway error watchdog", status: "ok", ranHoursAgo: 1),
+                   job("MARKET LP-reward scan daily", status: "ok", ranHoursAgo: 1, enabled: false),
+                   job("MARKET LP-reward scan daily", status: nil, ranHoursAgo: nil)],
+            artifactTimes: [:])
+        #expect(results.allSatisfy { $0.outcome == .unverifiable })
+        #expect(results.problems.isEmpty)
+    }
+
+    @Test func missingArtifactIsItsOwnState() {
+        let results = CronArtifact.correlate(
+            jobs: [job("MARKET LP-reward scan daily", status: "ok", ranHoursAgo: 1)],
+            artifactTimes: [:])
+        #expect(results[0].outcome == .artifactMissing)
+        #expect(results[0].outcome.isProblem)
+        #expect(!results[0].outcome.isSilentFailure)   // distinct from the ok-but-stale lie
+    }
+
+    @Test func mappingResolvesByNameFragment() {
+        #expect(CronArtifact.artifact(for: "MARKET LP-reward scan daily") == "lp_brief.txt")
+        #expect(CronArtifact.artifact(for: "MARKET crypto-toxicity measure daily") == "toxicity_brief.txt")
+        #expect(CronArtifact.artifact(for: "CARETAKER weekly digest") == nil)
+    }
+
+    @Test func silentFailuresCountTowardLanesDown() {
+        let snapshot = DeskSnapshot(
+            cronJobs: Loaded(value: [job("MARKET LP-reward scan daily", status: "ok", ranHoursAgo: 8)]),
+            artifactTimes: ["lp_brief.txt": ago(32)])
+        // The cron is green, so failingCronJobs sees nothing — yet the lane IS down.
+        #expect(snapshot.failingCronJobs.isEmpty)
+        #expect(snapshot.silentCronFailures.count == 1)
+        #expect(snapshot.lanesDown == 1)
+    }
+}

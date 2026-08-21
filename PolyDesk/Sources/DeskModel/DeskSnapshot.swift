@@ -32,6 +32,8 @@ public struct DeskSnapshot: Sendable {
     public var cronJobs: Loaded<[CronJobHealth]>
     public var resolutionCalendar: Loaded<ResolutionCalendar>
     public var reflexHealth: Loaded<ReflexHealth>
+    /// mtimes of files the gateway crons are supposed to refresh (see CronArtifact).
+    public var artifactTimes: [String: Date]
     public var loadedAt: Date
 
     public init(edge: Loaded<EdgeStatus> = .empty,
@@ -64,6 +66,7 @@ public struct DeskSnapshot: Sendable {
                 cronJobs: Loaded<[CronJobHealth]> = .empty,
                 resolutionCalendar: Loaded<ResolutionCalendar> = .empty,
                 reflexHealth: Loaded<ReflexHealth> = .empty,
+                artifactTimes: [String: Date] = [:],
                 loadedAt: Date = .distantPast) {
         self.edge = edge
         self.digest = digest
@@ -95,6 +98,7 @@ public struct DeskSnapshot: Sendable {
         self.cronJobs = cronJobs
         self.resolutionCalendar = resolutionCalendar
         self.reflexHealth = reflexHealth
+        self.artifactTimes = artifactTimes
         self.loadedAt = loadedAt
     }
 
@@ -120,7 +124,16 @@ public struct DeskSnapshot: Sendable {
     /// was the digest printing "⏳ stale", which looks like a quiet lane rather than a dead one.
     /// A silent scheduler is the most expensive failure this desk has, so it gets promoted to the
     /// dashboard and the menu bar instead of waiting to be discovered.
-    public var lanesDown: Int { overdueJobs.count + failingCronJobs.count }
+    public var lanesDown: Int { overdueJobs.count + failingCronJobs.count + silentCronFailures.count }
+
+    /// Gateway crons cross-checked against the artifact each is supposed to write.
+    public var cronCorrelation: [CronArtifact.Result] {
+        CronArtifact.correlate(jobs: cronJobs.value ?? [], artifactTimes: artifactTimes)
+    }
+
+    /// Crons reporting `ok` whose artifact predates the run that claimed success. These are
+    /// invisible to `failingCronJobs` by construction — the cron is green.
+    public var silentCronFailures: [CronArtifact.Result] { cronCorrelation.silentFailures }
 
     /// Freshness of the file backing a lane, so the UI can show age beside expected cadence.
     /// `nil` for lanes with no single backing file (tripwires, ops) — those are computed.

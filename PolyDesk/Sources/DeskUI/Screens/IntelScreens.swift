@@ -277,6 +277,30 @@ struct OpsHealthScreen: View {
                              color: failures.isEmpty ? theme.positive : theme.negative)
                 }
 
+                // The silent failures come FIRST — a green cron with a dead lane is worse than
+                // a red one, because nothing else on the board will ever mention it.
+                let silent = store.snapshot.silentCronFailures
+                if !silent.isEmpty {
+                    VStack(alignment: .leading, spacing: 5) {
+                        Label("\(silent.count) cron(s) report ok but produced nothing",
+                              systemImage: "eye.trianglebadge.exclamationmark")
+                            .font(.callout.weight(.semibold)).foregroundStyle(theme.negative)
+                        Text("`status: ok` means the agent replied, not that the work landed. These are judged on whether the artifact actually changed.")
+                            .font(.caption2).foregroundStyle(.secondary)
+                        ForEach(silent) { r in
+                            if case .producedNothing(let staleBy) = r.outcome {
+                                Text("\(r.jobName) — \(r.artifact ?? "?") is \(Int(staleBy / 3600))h older than the run that claimed success")
+                                    .font(.caption).foregroundStyle(theme.negative)
+                                    .lineLimit(2)
+                            }
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(10)
+                    .background(theme.negative.opacity(0.10), in: RoundedRectangle(cornerRadius: 8))
+                    .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(theme.negative.opacity(0.35)))
+                }
+
                 // Failures first — everything else is noise when something is down.
                 ForEach(failures) { job in cronRow(job, failing: true) }
                 ForEach(enabled.filter { !$0.isLiveFailure }) { job in cronRow(job, failing: false) }
