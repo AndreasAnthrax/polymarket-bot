@@ -1,0 +1,128 @@
+{
+  "_comment": "day_trade_lab.py \u2014 paper-only equity/ETF day-trading books. No broker, no orders, no keys. Costs are charged on BOTH legs; slippage is deliberately pessimistic because optimistic fills are what produced this repo's phantom-profit retraction.",
+  "costs": {
+    "commission_per_trade": 0.0,
+    "slippage_bps": 2.0,
+    "_note": "ETFs trade commission-free at retail brokers, so the honest cost is spread + impact. 2.0 bps per side on notional (~1.5c on a $772 SPY share) is conservative for these names."
+  },
+  "risk": {
+    "risk_pct_per_trade": 0.01,
+    "max_position_pct": 0.35,
+    "daily_loss_limit_pct": 0.03,
+    "_note": "risk_pct_per_trade sizes by distance-to-stop, not by notional. daily_loss_limit_pct halts a book for the session once breached. min_stop_pct floors every stop at 0.4% of price: cost drag on the risk unit is 2*bps/stop_width_pct and is independent of position size, so a stop tighter than ~10x round-trip cost hands a fixed share of every 1R to fees. Measured 2026-08-18 at the old settings: ORB 50%, VWAP 42%.",
+    "min_stop_pct": 0.004
+  },
+  "universe": {
+    "intraday": [
+      "SPY",
+      "QQQ",
+      "IWM",
+      "DIA",
+      "XLE",
+      "XLF",
+      "XLK"
+    ],
+    "swing": [
+      "SPY",
+      "QQQ",
+      "IWM",
+      "TLT",
+      "GLD",
+      "XLE"
+    ]
+  },
+  "lane_groups": {
+    "intraday": {
+      "label": "Intraday (flat by close)",
+      "allocation_pct": 0.6,
+      "description": "5m bars, force-flat on the 15:55 ET bar, no overnight gap risk"
+    },
+    "swing": {
+      "label": "Swing (multi-day)",
+      "allocation_pct": 0.4,
+      "description": "daily bars, multi-day holds, macro-gated"
+    }
+  },
+  "books": {
+    "orb_breakout": {
+      "label": "Opening-range breakout",
+      "lane_group": "intraday",
+      "strategy": "orb_breakout",
+      "timeframe": "5m",
+      "starting_bankroll": 500.0,
+      "max_open": 3,
+      "max_new_per_session": 3,
+      "opening_range_minutes": 30,
+      "atr_period": 14,
+      "stop_atr": 1.0,
+      "target_r": 1.5,
+      "min_range_pct": 0.05
+    },
+    "vwap_reversion": {
+      "label": "VWAP mean-reversion",
+      "lane_group": "intraday",
+      "strategy": "vwap_reversion",
+      "timeframe": "5m",
+      "starting_bankroll": 500.0,
+      "max_open": 3,
+      "max_new_per_session": 4,
+      "atr_period": 14,
+      "z_lookback": 20,
+      "z_entry": 2.0,
+      "z_exit": 0.5,
+      "stop_atr": 1.5,
+      "warmup_bars": 24
+    },
+    "gap_fade": {
+      "label": "Gap fade",
+      "lane_group": "intraday",
+      "strategy": "gap_fade",
+      "timeframe": "5m",
+      "starting_bankroll": 500.0,
+      "max_open": 2,
+      "max_new_per_session": 2,
+      "atr_period": 14,
+      "min_gap_pct": 0.4,
+      "max_gap_pct": 3.0,
+      "stop_atr": 1.5,
+      "confirm_bars": 3,
+      "_note": "High win-rate / fat-tail-loss shape. Kept deliberately as a CONTROL: if the breakeven-win-rate gate cannot kill this one, the gate is too weak."
+    },
+    "macro_gated": {
+      "label": "Macro gated (swing)",
+      "lane_group": "swing",
+      "strategy": "macro_gated",
+      "timeframe": "1d",
+      "starting_bankroll": 500.0,
+      "max_open": 3,
+      "max_new_per_session": 1,
+      "atr_period": 14,
+      "stop_atr": 2.0,
+      "target_r": 2.0,
+      "max_hold_days": 10,
+      "backtestable": false,
+      "_note": "FORWARD-ONLY. Its gate inputs (cb_events_daily.jsonl from 2026-07-16, world_intel_ledger.jsonl from 2026-08-08) do not cover the 60d bar window, so a replay would have to invent gate values. day_gate_ledger.jsonl starts banking them now."
+    }
+  },
+  "gate": {
+    "_note": "Macro-gate taxonomy + hysteresis, added 2026-08-20 after measuring 71 logged readings: the gate was CLOSED on 62 of them and risk_off NEVER fired once. The tags that actually occur (safe-haven bid 61x, dollar move 47x, crypto volatility 39x, energy shock 2x) were absent from the stress list, so they could only VETO, never set direction \u2014 while the risk_off branch needed VIX>=20 against an observed max of 16.1. Living in config means changing it rotates config_hash and opens a fresh trials family, which is the point: this is a HYPOTHESIS, not a fix.",
+    "risk_off_tags": [
+      "risk-off",
+      "equity stress",
+      "growth stress",
+      "safe-haven bid",
+      "energy shock"
+    ],
+    "ignored_tags": [
+      "dollar move",
+      "crypto volatility"
+    ],
+    "_ignored_note": "Non-vetoing for a broad-ETF book: a DXY wiggle or a bitcoin swing is not evidence about SPY/QQQ direction. They stay visible in risk_tags.",
+    "vix_risk_off": 20.0,
+    "vix_calm_max": 16.0,
+    "vix_calm_exit": 17.0,
+    "_vix_note": "Schmitt trigger: enter risk_on below vix_calm_max, but only leave it above vix_calm_exit. VIX sat in a 1.8pt band (14.2-16.1) all window and crossed 16 intraday on 2026-08-20, so a single threshold is a coin flip.",
+    "confirm_sessions": 2,
+    "_confirm_note": "A state change must be seen on this many consecutive SESSIONS before it takes effect. On 2026-08-19 a one-day gold spike closed the gate and force-exited all three swing positions (gate_exit, -$1.26); it reopened the next morning. Each flip is a paid round trip."
+  }
+}

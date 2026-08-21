@@ -1,0 +1,170 @@
+import Foundation
+import SQLite3
+import Testing
+@testable import DeskData
+import DeskModel
+
+/// Builds a throwaway DB with the gateway's real `cron_jobs` / `cron_run_logs` shape, so the SQL
+/// (including the latest-run-per-job correlated subqueries) is exercised for real without reading
+/// the user's live gateway state.
+private func makeFixtureDB() throws -> URL {
+    let url = FileManager.default.temporaryDirectory
+        .appendingPathComponent("polydesk-cron-\(UUID().uuidString).sqlite")
+    var db: OpaquePointer?
+    #expect(sqlite3_open(url.path, &db) == SQLITE_OK)
+    defer { sqlite3_close(db) }
+
+    let schema = """
+    CREATE TABLE cron_jobs (store_key TEXT NOT NULL, job_id TEXT NOT NULL, name TEXT NOT NULL,
+      enabled INTEGER NOT NULL, schedule_expr TEXT, next_run_at_ms INTEGER,
+      PRIMARY KEY (store_key, job_id));
+    CREATE TABLE cron_run_logs (store_key TEXT NOT NULL, job_id TEXT NOT NULL, seq INTEGER NOT NULL,
+      ts INTEGER NOT NULL, status TEXT, error TEXT, model TEXT, duration_ms INTEGER,
+      PRIMARY KEY (store_key, job_id, seq));
+
+    INSERT INTO cron_jobs VALUES ('d','lp','MARKET LP-reward scan daily',1,'cron 30 9 * * *',null);
+    INSERT INTO cron_jobs VALUES ('d','jarvis','JARVIS daily brief v3',1,'cron 0 7 * * *',null);
+    INSERT INTO cron_jobs VALUES ('d','old','Polymarket daily digest',0,'cron 45 14 * * *',null);
+    INSERT INTO cron_jobs VALUES ('d','never','Never run job',1,'cron 0 1 * * *',null);
+
+    -- lp: failed once, then recovered. The reader must report the LATEST run, not the worst.
+    INSERT INTO cron_run_logs VALUES ('d','lp',1,1000,'error','All models failed (3)','gpt',10);
+    INSERT INTO cron_run_logs VALUES ('d','lp',2,2000,'ok',null,'gpt-5.5',20);
+    -- jarvis: still failing, multi-line error
+    INSERT INTO cron_run_logs VALUES ('d','jarvis',1,3000,'error',
+      'Agent could not generate a response.
+    Note: some tool actions may have run.','gpt-5.5',30);
+    -- old: disabled, last run errored long ago -> history, NOT a live failure
+    INSERT INTO cron_run_logs VALUES ('d','old',1,500,'error','job execution timed out','gpt',40);
+    """
+    var errmsg: UnsafeMutablePointer<CChar>?
+    #expect(sqlite3_exec(db, schema, nil, nil, &errmsg) == SQLITE_OK)
+    if let errmsg { Issue.record("fixture: \(String(cString: errmsg))"); sqlite3_free(errmsg) }
+    return url
+}
+
+@Suite struct OpenClawCronDBTests {
+    @Test func readsLatestRunPerJob() throws {
+        let url = try makeFixtureDB()
+        defer { try? FileManager.default.removeItem(at: url) }
+        let jobs = try OpenClawCronDB.read(at: url)
+
+        #expect(jobs.count == 4)
+        let lp = try #require(jobs.first { $0.jobID == "lp" })
+        // seq 2 (ok) supersedes seq 1 (error)
+        #expect(lp.isOK)
+        #expect(lp.error == nil)
+        #expect(lp.model == "gpt-5.5")
+        #expect(lp.scheduleExpr == "cron 30 9 * * *")
+    }
+
+    @Test func disabledJobWithOldErrorIsNotALiveFailure() throws {
+        let url = try makeFixtureDB()
+        defer { try? FileManager.default.removeItem(at: url) }
+        let jobs = try OpenClawCronDB.read(at: url)
+
+        let old = try #require(jobs.first { $0.jobID == "old" })
+        #expect(old.isError)          // it did error…
+        #expect(!old.isLiveFailure)   // …but it's switched off, so the board must stay quiet
+        #expect(jobs.liveFailures.map(\.jobID) == ["jarvis"])
+        #expect(jobs.enabledJobs.count == 3)
+    }
+
+    @Test func jobThatNeverRanHasNoStatus() throws {
+        let url = try makeFixtureDB()
+        defer { try? FileManager.default.removeItem(at: url) }
+        let jobs = try OpenClawCronDB.read(at: url)
+
+        let never = try #require(jobs.first { $0.jobID == "never" })
+        #expect(never.status == nil)
+        #expect(never.lastRunAt == nil)
+        #expect(never.daysSinceRun() == nil)
+        #expect(!never.isLiveFailure)   // never-run is not a failure
+    }
+
+    @Test func shortErrorTakesFirstLineOnly() throws {
+        let url = try makeFixtureDB()
+        defer { try? FileManager.default.removeItem(at: url) }
+        let jobs = try OpenClawCronDB.read(at: url)
+
+        let jarvis = try #require(jobs.first { $0.jobID == "jarvis" })
+        let short = try #require(jarvis.shortError)
+        #expect(short == "Agent could not generate a response.")
+        #expect(!short.contains("\n"))
+    }
+
+    @Test func missingDatabaseDegradesToThrow() {
+        // The gateway DB belongs to another app: absent must be a clean throw the loader can
+        // swallow, never a crash.
+        let missing = FileManager.default.temporaryDirectory
+            .appendingPathComponent("definitely-not-here-\(UUID().uuidString).sqlite")
+        #expect(throws: (any Error).self) { try OpenClawCronDB.read(at: missing) }
+    }
+
+    @Test func honoursEnvironmentOverride() {
+        let overridden = OpenClawCronDB.defaultURL(environment: ["POLYDESK_OPENCLAW_STATE": "/tmp/x.sqlite"])
+        #expect(overridden.path == "/tmp/x.sqlite")
+        let fallback = OpenClawCronDB.defaultURL(environment: [:])
+        #expect(fallback.path.hasSuffix(".openclaw/state/openclaw.sqlite"))
+    }
+}
+
+@Suite struct OpsScheduleDriftTests {
+    /// The digest moved 13:20 → 14:15 on 2026-08-14 so it runs AFTER the 14:00 NO-carry job.
+    /// If this drifts back, the digest silently reports NO-carry as stale every day.
+    @Test func digestRunsAfterNoCarry() throws {
+        let digest = try #require(JobSpec.daily.first { $0.id == "digest" }?.scheduledAt)
+        let noCarry = try #require(JobSpec.daily.first { $0.id == "nocarry" }?.scheduledAt)
+        let digestMinutes = digest.hour * 60 + digest.minute
+        let noCarryMinutes = noCarry.hour * 60 + noCarry.minute
+        #expect(digestMinutes > noCarryMinutes)
+    }
+
+    @Test func everyDailySpecHasASlotAndEvidence() {
+        for spec in JobSpec.daily {
+            #expect(spec.scheduledAt != nil, "\(spec.id) has no slot")
+            #expect(!spec.label.isEmpty)
+        }
+        #expect(JobSpec.daily.map(\.id).contains("cbintel"))
+    }
+}
+
+@Suite struct DeskHealthSurfacingTests {
+    private func job(_ id: String, _ status: JobStatus) -> JobHealth {
+        JobHealth(id: id, label: id, status: status)
+    }
+
+    private func cron(_ id: String, enabled: Bool, status: String?) -> CronJobHealth {
+        CronJobHealth(jobID: id, name: id, enabled: enabled, status: status,
+                      lastRunAt: .now, nextRunAt: nil, error: status == "error" ? "boom" : nil,
+                      scheduleExpr: nil, model: nil, durationMS: nil)
+    }
+
+    @Test func countsDownLanesAcrossBothSchedulers() {
+        let snapshot = DeskSnapshot(
+            ops: [job("scan", .ranToday(doneAt: "08:05")),
+                  job("digest", .overdue(scheduled: "14:15"))],
+            cronJobs: Loaded(value: [cron("a", enabled: true, status: "error"),
+                                     cron("b", enabled: true, status: "ok"),
+                                     cron("c", enabled: false, status: "error")]))
+        // 1 overdue launchd + 1 live gateway failure. The disabled job must NOT count.
+        #expect(snapshot.overdueJobs.count == 1)
+        #expect(snapshot.failingCronJobs.count == 1)
+        #expect(snapshot.lanesDown == 2)
+    }
+
+    @Test func healthyDeskReportsNothingDown() {
+        let snapshot = DeskSnapshot(
+            ops: [job("scan", .ranToday(doneAt: "08:05")),
+                  job("nocarry", .expectedLater(at: "14:00"))],
+            cronJobs: Loaded(value: [cron("a", enabled: true, status: "ok")]))
+        #expect(snapshot.lanesDown == 0)
+    }
+
+    @Test func absentGatewayDataIsNotAFailure() {
+        // No gateway DB (or a busy writer) must read as "unknown", never as lanes being down.
+        let snapshot = DeskSnapshot(ops: [job("scan", .ranToday(doneAt: "08:05"))], cronJobs: .empty)
+        #expect(snapshot.failingCronJobs.isEmpty)
+        #expect(snapshot.lanesDown == 0)
+    }
+}

@@ -1,0 +1,65 @@
+{
+  "generated_at": "2026-08-10T05:21:18Z",
+  "family": "reflex-trend-pulse",
+  "status": "ok",
+  "rows": [
+    {
+      "ticker": "SKYY",
+      "sector": "Cloud Computing",
+      "momentum_score": 91,
+      "family": "risk-tech",
+      "state": "active",
+      "combined_score": 86.0,
+      "last_close": 156.17,
+      "prior_close": 150.59,
+      "day_change_pct": 3.71,
+      "score_delta": 1.2,
+      "previous_state": "watch",
+      "state_changed": true,
+      "macd_edge": 1.9539,
+      "awesome_oscillator": 13.6886,
+      "bollinger_width_pctile": 77.8,
+      "breakout": "none",
+      "evidence": {
+        "macd_up": true,
+        "ao_up": true,
+        "trend_stack_up": true,
+        "breakout_up": false,
+        "vol_expanding": true,
+        "vol_squeeze": false,
+        "trend_stack_down": false,
+        "breakout_down": false
+      },
+      "source": "yfinance"
+    },
+    {
+      "ticker": "KBWB",
+      "sector": "Banks",
+      "momentum_score": 86,
+      "family": "rates/financials",
+      "state": "quiet",
+      "combined_score": 57.7,
+      "last_close": 97.61,
+      "prior_close": 97.47,
+      "day_change_pct": 0.14,
+      "score_delta": 0.0,
+      "previous_state": "quiet",
+      "state_changed": false,
+      "macd_edge": -0.0847,
+      "awesome_oscillator": 1.9402,
+      "bollinger_width_pctile": 5.6,
+      "breakout": "none",
+      "evidence": {
+        "macd_up": false,
+        "ao_up": true,
+        "trend_stack_up": true,
+        "breakout_up": false,
+        "vol_expanding": false,
+        "vol_squeeze": true,
+        "trend_stack_down": false,
+        "breakout_down": false
+      },
+      "source": "yfinance"
+    }
+  ]
+}

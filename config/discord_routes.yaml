@@ -1,0 +1,25 @@
+# discord_routes.yaml — where each report kind posts. Mirrors the market-observer skill's
+# approval-gate pattern: dry_run defaults TRUE, so nothing posts until a sender is explicitly
+# told to send. The REFLEX RADAR lanes own actual delivery; these ids are the single place to
+# repoint Polymarket egress.
+
+defaults:
+  dry_run: true            # CRITICAL: observe-only. Flip per-route or pass --send to actually post.
+
+channels:
+  poly: "1475170467475230883"          # #polymarket — home of the 8am brief + REFLEX desk/move lanes
+  poly-summary: "1511572804787769435"  # #poly-summary — daily digest
+  poly-decisions: "1535712876843765820" # #poly-decisions — daily decision layer / possible wins
+  # Add dedicated channels here and repoint routes below to split surfaces, e.g.:
+  # poly-scoreboard:"..."   # win/loss scorecard + lessons
+  # poly-signals:   "..."   # forecast divergence / x-venue / weather edges
+
+routes:
+  digest:            [poly-summary] # poly_digest.py master roundup
+  decision_layer:    [poly-decisions] # daily decision sheet / improvement loop
+  desk:              [poly]   # REFLEX polymarket-desk
+  scoreboard:        [poly]   # scoreboard.py daily win/loss card
+  lessons:           [poly]   # lessons.py "what we learned"
+  forecast_divergence: [poly] # forecast_divergence.py QUIET-unless-edge signals
+  xvenue:            [poly]   # xvenue_scan.py Kalshi↔PM divergence
+  weather:           [poly]   # weather_edge.py temp-market edge

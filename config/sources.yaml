@@ -1,0 +1,27 @@
+# sources.yaml — endpoint registry for the Polymarket observer. Mirrors the market-observer
+# skill's sources.yaml so providers can be swapped without code edits. All free / no-auth
+# (except PolyLLM/Ollama which are local). Read-only.
+
+polymarket:
+  gamma:    https://gamma-api.polymarket.com        # market metadata, prices, resolution (/markets, /markets/<id>)
+  data_api: https://data-api.polymarket.com         # leaderboard, per-wallet/per-market trade fills
+  clob:     https://clob.polymarket.com              # order book, prices-history, sampling-markets (rewards)
+
+cross_venue:
+  kalshi:   https://api.elections.kalshi.com/trade-api/v2   # public market reads, no auth (/markets, /markets/<ticker>/orderbook)
+
+weather:
+  open_meteo: https://api.open-meteo.com/v1/forecast        # keyless temperature forecasts
+
+crypto:
+  binance: https://data-api.binance.vision/api/v3           # klines / ticker (US-accessible mirror)
+
+forecasting:
+  polyllm: http://127.0.0.1:8765/chat     # local shim → free cloud LLMs (Groq/Cerebras/Gemini/…)
+  ollama:  http://127.0.0.1:11434          # local fallback (qwen3:8b)
+
+runtime:
+  python: /opt/homebrew/bin/python3.11
+  bot_dir: ~/code/polymarket-bot
+  data_dir: ~/Library/Application Support/polymarket-bot   # ws_snapshots.db, etc.
+  brier_ledger: ~/code/polymarket-bot/brier_ledger.jsonl   # shared forecast grading ledger

@@ -1,0 +1,128 @@
+{
+  "_comment": "paper_lab.py multi-book paper experiments. Paper only: no wallet, no orders.",
+  "fee_rate": 0.02,
+  "lane_groups": {
+    "core": {
+      "label": "Core lane",
+      "allocation_pct": 0.7,
+      "description": "higher-confidence paper books"
+    },
+    "risk": {
+      "label": "Risk lane",
+      "allocation_pct": 0.2,
+      "description": "aggressive movement tests, contained"
+    },
+    "experimental": {
+      "label": "Experimental lane",
+      "allocation_pct": 0.1,
+      "description": "weird-signal watch rows"
+    }
+  },
+  "books": {
+    "arb_live": {
+      "label": "Arb live",
+      "lane_group": "core",
+      "source": "trades",
+      "starting_bankroll": 500.0,
+      "stake": 10.0,
+      "max_open": 8,
+      "max_new_per_run": 2,
+      "min_net_profit_pct": 3.0
+    },
+    "tail_risk_5_25": {
+      "label": "Tail risk 5-25c",
+      "lane_group": "core",
+      "source": "pmxt_tail",
+      "starting_bankroll": 500.0,
+      "stake": 5.0,
+      "max_open": 12,
+      "max_new_per_run": 3,
+      "min_liquidity": 100000.0,
+      "min_yes": 0.05,
+      "max_yes": 0.25
+    },
+    "macro_guarded": {
+      "label": "Macro guarded",
+      "lane_group": "core",
+      "source": "pmxt_macro",
+      "starting_bankroll": 500.0,
+      "stake": 5.0,
+      "max_open": 10,
+      "max_new_per_run": 3,
+      "min_liquidity": 10000.0,
+      "themes": ["central_banks", "iran_war", "russia_ukraine", "china_taiwan", "oil_energy", "world_economies"]
+    },
+    "no_carry_watch": {
+      "label": "NO-carry watch",
+      "lane_group": "core",
+      "source": "pmxt_no_carry",
+      "starting_bankroll": 500.0,
+      "stake": 5.0,
+      "max_open": 12,
+      "max_new_per_run": 3,
+      "min_liquidity": 10000.0,
+      "min_yes": 0.85
+    },
+    "observer_divergence": {
+      "label": "Observer divergence",
+      "lane_group": "risk",
+      "source": "strategy_v2",
+      "starting_bankroll": 500.0,
+      "stake": 5.0,
+      "max_open": 10,
+      "max_new_per_run": 3
+    },
+    "risk_momentum": {
+      "label": "Risk momentum",
+      "lane_group": "risk",
+      "source": "pmxt_momentum",
+      "starting_bankroll": 500.0,
+      "stake": 5.0,
+      "max_open": 16,
+      "max_new_per_run": 7,
+      "min_liquidity": 1000.0,
+      "min_abs_change": 0.01,
+      "min_yes": 0.03,
+      "max_yes": 0.97,
+      "weight": 1.2
+    },
+    "spicy_tail_chase": {
+      "label": "Spicy tail chase",
+      "lane_group": "risk",
+      "source": "pmxt_spicy_tail",
+      "starting_bankroll": 500.0,
+      "stake": 5.0,
+      "max_open": 12,
+      "max_new_per_run": 5,
+      "min_liquidity": 250.0,
+      "min_abs_change": 0.02,
+      "low_yes_max": 0.2,
+      "high_yes_min": 0.8,
+      "max_position_stake": 20.0,
+      "weight": 1.0
+    },
+    "crypto_micro_whale": {
+      "label": "Crypto micro whale",
+      "lane_group": "experimental",
+      "source": "watchlist_whale",
+      "starting_bankroll": 500.0,
+      "stake": 2.0,
+      "max_position_stake": 2.0,
+      "max_open": 6,
+      "max_new_per_run": 1,
+      "weight": 0.5,
+      "watch_profiles": [
+        {
+          "handle": "0xAAAAA",
+          "address": "0x251c1a283703beed41590b0875a8dcb8ddd1541f",
+          "profile_url": "https://polymarket.com/@0xaaaaa",
+          "style": "BTC/ETH 5m-15m Up or Down microstructure",
+          "tier": "Diamond",
+          "observed_volume": 23470000,
+          "observed_pnl": 250000,
+          "guardrail": "watch-only; grade timing quality before any copy signal"
+        }
+      ]
+    }
+  }
+}

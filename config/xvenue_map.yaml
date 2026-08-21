@@ -1,0 +1,31 @@
+# xvenue_map.yaml — hand-curated equivalent market pairs across Polymarket and Kalshi.
+# Cross-venue arb is a REAL edge (same event, two venues, divergent prices) — unlike the
+# intra-Polymarket mutex "arb" that lost money. But it only exists when BOTH venues actively,
+# liquidly price the SAME outcome. As of 2026-06-13 that overlap is sparse for our watchlist
+# (World Cup / 2028 nominees aren't on Kalshi; Kalshi's recession markets have no quotes), so the
+# pairs below are DISABLED examples. Add real pairs once verified:
+#
+#   python3 kalshi_feed.py search "<keyword>"      # find the Kalshi event + market ticker
+#   python3 kalshi_feed.py market <TICKER>         # confirm it has a live yes price
+#   (find the matching Polymarket gamma market_id with the same YES definition)
+#
+# Only enable a pair when BOTH sides return a live price AND the YES condition is truly identical
+# (same resolution source + deadline). xvenue_scan.py stays QUIET while nothing is enabled.
+
+defaults:
+  fee_pm: 0.02        # Polymarket taker fee (per side; conservative)
+  fee_kalshi: 0.01    # Kalshi fee approximation (varies by price; refine per their schedule)
+  min_net_spread: 0.04   # flag only when |pm_yes - kalshi_yes| net of both fees exceeds this
+
+pairs:
+  - enabled: false
+    name: "Recession in 2026 (NBER)"
+    pm_market_id: ""                 # TODO: no live Polymarket recession market found 2026-06-13
+    kalshi_ticker: "KXRECSSNBER-26"  # exists but illiquid (no quotes) as of 2026-06-13
+    note: "verify both sides have live quotes before enabling"
+
+  - enabled: false
+    name: "Trump ends the Federal Reserve before 2029"
+    pm_market_id: ""                 # TODO: find/confirm equivalent PM market
+    kalshi_ticker: "KXFEDEND-29-JAN20"
+    note: "example — confirm identical YES definition + that PM lists it"

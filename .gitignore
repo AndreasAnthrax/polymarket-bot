@@ -42,3 +42,28 @@ __pycache__/
 
 # backups
 .bak/
+
+# ── added 2026-08-21 ──────────────────────────────────────────────────────────
+# Generated lane OUTPUT (snapshots/summaries regenerated on every run). The *_config.json
+# files are deliberately NOT here — configuration is source, results are not.
+daily_decision_layer.json
+day_trade_backtest.json
+day_trade_summary.json
+paper_lab_summary.json
+pmxt_readonly_snapshot.json
+radar_bridge_snapshot.json
+reflex_health.json
+resolution_calendar.json
+world_intel_snapshot.json
+no_carry_edge_state.json
+*_budget.json
+
+# runtime book/cache dirs
+day_books/
+paper_books/
+market_cache/
+tmp_docs/
+
+# Swift build products (PolyDesk source IS tracked; 309M of artifacts is not)
+PolyDesk/.build/
+PolyDesk/build/

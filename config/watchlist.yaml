@@ -1,0 +1,66 @@
+# watchlist.yaml — the single source of truth for which Polymarket markets we watch.
+# Mirrors ~/.openclaw/skills/market-observer-readonly/config/watchlist.yaml (config-driven,
+# hand-curated, nothing auto-added). Both the bot's briefs and the REFLEX organ read this:
+# `sync_reflex_watchlist.py` regenerates the polymarket_* entries in
+# ~/.openclaw/workspace/pilot/watch/watchlist.json FROM this file.
+#
+# Each entry: {market_id, slug, name}. market_id is the numeric gamma id (also a valid
+# gamma /markets/<id> id). Categories are how the desk/scoreboard group things.
+# Read-only / observe-only — this list never triggers a trade.
+
+categories:
+  sports_worldcup:
+    desc: "2026 FIFA World Cup outright winners (high-volume, multi-month)"
+    markets:
+      - {market_id: "840929", slug: "will-europe-win-the-2026-fifa-world-cup", name: "UEFA (Europe) win WC 2026"}
+      - {market_id: "558936", slug: "will-france-win-the-2026-fifa-world-cup-924", name: "France win WC 2026"}
+      - {market_id: "558940", slug: "will-portugal-win-the-2026-fifa-world-cup-912", name: "Portugal win WC 2026"}
+      - {market_id: "558934", slug: "will-spain-win-the-2026-fifa-world-cup-963", name: "Spain win WC 2026"}
+      - {market_id: "558938", slug: "will-argentina-win-the-2026-fifa-world-cup-245", name: "Argentina win WC 2026"}
+      - {market_id: "558937", slug: "will-brazil-win-the-2026-fifa-world-cup-183", name: "Brazil win WC 2026"}
+      - {market_id: "558935", slug: "will-england-win-the-2026-fifa-world-cup-937", name: "England win WC 2026"}
+
+  sports_nba:
+    desc: "2026 NBA Finals"
+    markets:
+      - {market_id: "553866", slug: "will-the-san-antonio-spurs-win-the-2026-nba-finals", name: "Spurs win NBA Finals 2026"}
+      - {market_id: "553858", slug: "will-the-new-york-knicks-win-the-2026-nba-finals", name: "Knicks win NBA Finals 2026"}
+
+  us_politics_2028:
+    desc: "2028 US presidential election + party nominations"
+    markets:
+      - {market_id: "561230", slug: "will-gavin-newsom-win-the-2028-us-presidential-election", name: "Newsom win 2028 (general)"}
+      - {market_id: "559652", slug: "will-gavin-newsom-win-the-2028-democratic-presidential-nomination-568", name: "Newsom 2028 Dem nominee"}
+      - {market_id: "561229", slug: "will-jd-vance-win-the-2028-us-presidential-election", name: "JD Vance win 2028 (general)"}
+      - {market_id: "561974", slug: "will-jd-vance-win-the-2028-republican-presidential-nomination", name: "JD Vance 2028 GOP nominee"}
+      - {market_id: "561234", slug: "will-marco-rubio-win-the-2028-us-presidential-election", name: "Rubio win 2028 (general)"}
+      - {market_id: "561975", slug: "will-marco-rubio-win-the-2028-republican-presidential-nomination", name: "Rubio 2028 GOP nominee"}
+      - {market_id: "559653", slug: "will-alexandria-ocasio-cortez-win-the-2028-democratic-presidential-nomination-653", name: "AOC 2028 Dem nominee"}
+      - {market_id: "559658", slug: "will-kamala-harris-win-the-2028-democratic-presidential-nomination-641", name: "Harris 2028 Dem nominee"}
+      - {market_id: "559661", slug: "will-jon-ossoff-win-the-2028-democratic-presidential-nomination-885", name: "Ossoff 2028 Dem nominee"}
+      - {market_id: "561996", slug: "will-tucker-carlson-win-the-2028-republican-presidential-nomination", name: "Tucker Carlson 2028 GOP nominee"}
+
+  brazil_2026:
+    desc: "2026 Brazilian presidential election"
+    markets:
+      - {market_id: "601819", slug: "will-luiz-incio-lula-da-silva-win-the-2026-brazilian-presidential-election", name: "Lula win Brazil 2026"}
+      - {market_id: "601826", slug: "will-flvio-bolsonaro-win-the-2026-brazilian-presidential-election", name: "Flávio Bolsonaro win Brazil 2026"}
+      - {market_id: "601825", slug: "will-renan-santos-win-the-2026-brazilian-presidential-election", name: "Renan Santos win Brazil 2026"}
+
+  geopolitics:
+    desc: "Geopolitical / world events"
+    markets:
+      - {market_id: "559651", slug: "xi-jinping-out-before-2027", name: "Xi Jinping out before 2027"}
+
+  novelty:
+    desc: "Long-horizon novelty markets (50/50 coin-flips, fun signal)"
+    markets:
+      - {market_id: "540819", slug: "will-jesus-christ-return-before-gta-vi-665", name: "Jesus returns before GTA VI"}
+
+  # Weather/temperature markets resolve DAILY and their market_ids rotate every day, so they
+  # are NOT statically listed here — `weather_edge.py` discovers the live temp markets from
+  # gamma at run time. This category is a label + config knobs only.
+  weather:
+    desc: "Daily city temperature markets (discovered live by weather_edge.py)"
+    dynamic: true
+    markets: []
