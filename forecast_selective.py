@@ -33,10 +33,35 @@ LEDGER = BOT / "brier_ledger.jsonl"
 MIN_SLICE_N = 8                   # don't grade a slice with fewer resolved markets than this
 
 
+def _ts(s):
+    import datetime as _dt
+    try:
+        return _dt.datetime.fromisoformat((s or "").replace("Z", "+00:00"))
+    except Exception:
+        return None
+
+
+def _tainted(r):
+    """Timestamp-integrity guard (2026-07-04): exclude 'forecasts' logged after market end or hours
+    after the crowd snapshot they're graded against (lookahead — inflated the observer slices)."""
+    if r.get("quarantined"):
+        return "quarantined"
+    ft, ct, et = _ts(r.get("forecasted_at")), _ts(r.get("captured_at")), _ts(r.get("end_date"))
+    if ft and et and ft > et:
+        return "post_resolution"
+    if ft and ct and (ft - ct).total_seconds() > 2 * 3600:
+        return "stale_crowd_gap"
+    return None
+
+
 def load_resolved() -> list[dict]:
     rows = [json.loads(l) for l in LEDGER.read_text().splitlines() if l.strip()]
-    return [r for r in rows if r.get("outcome") in (0, 1)
+    rows = [r for r in rows if r.get("outcome") in (0, 1)
             and r.get("forecast_prob") is not None and r.get("forecast_source")]
+    taint = sum(1 for r in rows if _tainted(r))
+    if taint:
+        print(f"_(timestamp-integrity guard: {taint} lookahead row(s) excluded)_\n")
+    return [r for r in rows if not _tainted(r)]
 
 
 def enrich(rows) -> list[dict]:

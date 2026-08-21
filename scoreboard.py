@@ -64,6 +64,27 @@ def _brier(rows, prob_key):
     return s / len(pts), len(pts)
 
 
+def _ts(s):
+    try:
+        return dt.datetime.fromisoformat((s or "").replace("Z", "+00:00"))
+    except Exception:
+        return None
+
+
+def _tainted(r):
+    """Timestamp-integrity guard (2026-07-04): 'forecasts' logged after market end (post_resolution)
+    or hours after the crowd price they're compared to (stale_crowd_gap) are lookahead, not skill.
+    They inflated the observer verdict; clean-only rows flipped it to 'crowd wins'."""
+    if r.get("quarantined"):
+        return "quarantined"
+    ft, ct, et = _ts(r.get("forecasted_at")), _ts(r.get("captured_at")), _ts(r.get("end_date"))
+    if ft and et and ft > et:
+        return "post_resolution"
+    if ft and ct and (ft - ct).total_seconds() > 2 * 3600:
+        return "stale_crowd_gap"
+    return None
+
+
 def forecast_lines(ledger_rows) -> tuple[list[str], dict]:
     if not ledger_rows:
         return ["🔮 **Forecasts:** no ledger yet"], {}
@@ -73,10 +94,15 @@ def forecast_lines(ledger_rows) -> tuple[list[str], dict]:
              + (f"  ·  crowd Brier **{crowd_b:.3f}** (n={crowd_n})" if crowd_b is not None else "")]
     meta = {"logged": len(ledger_rows), "resolved": len(resolved),
             "crowd_brier": round(crowd_b, 4) if crowd_b is not None else None, "sources": {}}
-    # per-source: compare forecast Brier vs crowd Brier on the SAME resolved rows the source covers
+    # per-source: compare forecast Brier vs crowd Brier on the SAME resolved rows the source covers.
+    # Timestamp-tainted rows are excluded (counted below) — see _tainted().
+    n_taint = sum(1 for r in resolved if r.get("forecast_prob") is not None and _tainted(r))
+    if n_taint:
+        lines.append(f"   ⚠ {n_taint} timestamp-tainted forecast row(s) excluded (lookahead guard 2026-07-04)")
     sources = sorted({r.get("forecast_source") for r in resolved if r.get("forecast_source")})
     for src in sources:
-        srows = [r for r in resolved if r.get("forecast_source") == src and r.get("forecast_prob") is not None]
+        srows = [r for r in resolved if r.get("forecast_source") == src and r.get("forecast_prob") is not None
+                 and not _tainted(r)]
         fb, n = _brier(srows, "forecast_prob")
         cb, _ = _brier(srows, "market_prob")
         if fb is None or n == 0:
