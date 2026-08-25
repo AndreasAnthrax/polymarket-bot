@@ -51,6 +51,51 @@ The constraint *source* is the biggest evolution in the project:
   `sell_yes ≈ 1 − no_ask` as a conservative bid. Using the ask directly once
   produced a fake +486% signal.
 
+## What the paper describes that this does not implement
+
+arXiv:2508.03474 frames arbitrage over a **general constraint polytope**: any
+logical relation between markets becomes a linear constraint, and you optimize
+over the resulting feasible region. That region can be genuinely complex, which
+is the situation Frank-Wolfe is designed for — it handles an awkward feasible
+set by repeatedly solving a cheap linear subproblem instead of projecting onto it.
+
+This repo implements exactly one relation: **mutual exclusion**. `load_clusters()`
+filters for it explicitly:
+
+```python
+for c in constraints:
+    # Only process YES/YES impossible pairs (mutual exclusion)
+    if ["YES", "YES"] in c.get("impossible", []):
+        union(c["market_id_a"], c["market_id_b"])
+```
+
+Every cluster is therefore a **unit simplex** — the simplest polytope there is —
+and on a simplex with a linear objective the LP oracle returns `e_argmax` and FW
+converges in a single step.
+
+**The missing relation is implication.** In this encoding, "`A=YES, B=NO` is
+impossible" *is* "A implies B" — a nested market. *"Fed cuts in March"* implies
+*"Fed cuts in 2026."* Nested markets are common on Polymarket, and the
+mispricing between a specific event and its superset is a substantial part of
+what the paper targets.
+
+Worth knowing: **that data was collected and discarded.** The legacy detector's
+LLM prompt asked for *all* logically impossible combinations, and its docstring
+example shows `"impossible": [["YES","NO"], ["NO","YES"]]` — so implication pairs
+were detected and written to `constraints.json`, then silently dropped by the
+YES/YES filter.
+
+The migration to negRisk groups narrowed this further: negRisk groups are mutex
+by construction, so the current constraint source **cannot express implication at
+all**. That was a sound trade — LLM-inferred constraints were guessing and going
+stale (86 of 146 markets had resolved) — but it was a trade, not a pure upgrade.
+Reviving the implication case would mean reintroducing a second, non-negRisk
+constraint source and giving the optimizer a real polytope to work on. At that
+point Frank-Wolfe would stop being decorative.
+
+There is no partial implementation to build on: `"impossible"` appears 14 times
+across both trees, and `implies` / `requires` / `conditional` appear zero times.
+
 ## Wilson intervals, and why not Wald
 
 ```
