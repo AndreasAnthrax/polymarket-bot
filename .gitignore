@@ -68,3 +68,7 @@ tmp_docs/
 PolyDesk/.build/
 PolyDesk/build/
 lp_forward_state.json
+
+# genome bank + generated books (genome_config.json is source)
+genome/
+homeostasis_state.json

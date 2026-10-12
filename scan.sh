@@ -130,8 +130,12 @@ trap 'rm -rf "$LOCK_DIR"' EXIT
     || echo "paper_strategy_v2.py failed or timed out (non-fatal)"
   echo "[timing] strategy_v2: $(($(date +%s) - T0))s"
 
-  echo "[6/8] Paper lab multi-book runner..."
+  echo "[6/8] Genome (evaluate genes → generation if due → gene books) + paper lab multi-book runner..."
   T0=$(date +%s)
+  timeout 120s "$PYTHON" "$BOT_DIR/genome.py" daily >/dev/null \
+    || echo "genome.py failed or timed out (non-fatal)"
+  bash "$BOT_DIR/poly_alert_post.sh" "$BOT_DIR/genome_brief.txt" 1510838213621715015 >/dev/null 2>&1 \
+    || echo "genome alert post failed (non-fatal)"   # #poly-tripwires, promotion candidates only
   timeout 300s "$PYTHON" "$BOT_DIR/paper_lab.py" run \
     || echo "paper_lab.py failed or timed out (non-fatal)"
   echo "[timing] paper_lab: $(($(date +%s) - T0))s"

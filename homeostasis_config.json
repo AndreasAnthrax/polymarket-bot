@@ -1,0 +1,28 @@
+{
+  "_comment": "homeostasis.py sensors + reflex whitelist. Thresholds are set from what the healthy months produced (2026-05..08); a pipeline at zero for a full window is a stall, not a quiet week.",
+  "brier_backlog": {"grace_days": 3, "fail_above": 50},
+  "throughput": [
+    {"name": "observer_forecasts", "file": "brier_ledger.jsonl", "key": "forecasted_at", "source": "observer", "days": 14, "min": 1, "severity": "FAIL"},
+    {"name": "ensemble_forecasts", "file": "brier_ledger.jsonl", "key": "forecasted_at", "source": "ensemble", "days": 7, "min": 5},
+    {"name": "strategy_v2_decisions", "file": "strategy_v2_decisions.jsonl", "key": "decided_at", "days": 21, "min": 1},
+    {"name": "no_carry_logging", "file": "no_carry_ledger.jsonl", "key": "snapshot_date", "days": 14, "min": 10},
+    {"name": "calibration_logging", "file": "calibration_ledger.jsonl", "key": "snapshot_date", "days": 7, "min": 10},
+    {"name": "world_intel", "file": "world_intel_ledger.jsonl", "key": "generated_at", "days": 2, "min": 10}
+  ],
+  "freshness": [
+    {"file": "scoreboard.txt", "max_age_hours": 30},
+    {"file": "paper_lab_summary.txt", "max_age_hours": 30},
+    {"file": "no_carry_edge.txt", "max_age_hours": 30},
+    {"file": "poly_digest.txt", "max_age_hours": 30},
+    {"file": "lp_forward_brief.txt", "max_age_hours": 1},
+    {"file": "genome_brief.txt", "max_age_hours": 30}
+  ],
+  "polyllm": {"label": "com.andydominguez.polyllm.http", "port": 8765, "health_url": "http://127.0.0.1:8765/healthz"},
+  "launchd": {"prefixes": ["com.andy.polymarket-", "com.andy.reflex-", "com.andydominguez.polyllm"]},
+  "paper_books": {"entry_tolerance": 0.005},
+  "lp_forward": {"max_stale_minutes": 45},
+  "reflexes": {
+    "brier_catchup": {"max_per_day": 2, "cooldown_minutes": 360, "budget_seconds": 240},
+    "polyllm_kickstart": {"label": "com.andydominguez.polyllm.http", "max_per_day": 3, "cooldown_minutes": 30, "settle_seconds": 20}
+  }
+}

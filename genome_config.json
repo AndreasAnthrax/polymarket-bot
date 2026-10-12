@@ -1,0 +1,28 @@
+{
+  "_comment": "genome.py — typed gene schemas per lane. Ranges bracket what the 171 resolved NO-carry rows can defend; the founder gene is the hand-built paper_lab book. Structural mutation (new filters) is intentionally not supported.",
+  "seed": 20261012,
+  "lanes": {
+    "no_carry": {
+      "base_book": "no_carry_watch",
+      "bankroll": 500.0,
+      "population": 6,
+      "generation_days": 14,
+      "offspring_per_generation": 2,
+      "min_settled_events": 15,
+      "max_drawdown": 0.5,
+      "selection": {"method": "tournament", "k": 2, "elites": 1},
+      "mutation": {"probability": 0.34, "max_distance": 0.5},
+      "fitness_weights": {"edge_margin": 3.0, "mean_return": 1.0},
+      "schema": {
+        "min_no":          {"type": "float", "lo": 0.80, "hi": 0.95, "step": 0.01},
+        "max_no":          {"type": "float", "lo": 0.95, "hi": 0.99, "step": 0.005},
+        "min_liquidity":   {"type": "log",   "lo": 5000, "hi": 200000},
+        "min_days":        {"type": "int",   "lo": 1,    "hi": 14},
+        "max_days":        {"type": "int",   "lo": 21,   "hi": 180},
+        "skip_primaries":  {"type": "bool"},
+        "max_per_cluster": {"type": "int",   "lo": 1,    "hi": 3}
+      },
+      "constraints": [["min_no", "<", "max_no"], ["min_days", "<", "max_days"]]
+    }
+  }
+}

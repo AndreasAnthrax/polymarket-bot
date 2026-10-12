@@ -10,6 +10,7 @@ import argparse
 import datetime as dt
 import json
 import os
+import random
 import re
 import tempfile
 import urllib.parse
@@ -396,8 +397,14 @@ def live_no_carry_candidates(book_id: str, cfg: dict[str, Any], stake: float) ->
             "source": "gamma_live",
             "reason": f"NO-carry: NO ask {entry:.3f}, liq ${liq:,.0f}, {days:.0f}d",
         })
-    # Deepest books first: liquidity is the one filter the losses actually separate on.
-    rows.sort(key=lambda r: r["liquidity"], reverse=True)
+    if cfg.get("pick_order") == "seeded":
+        # genome books: a seeded random sample of THIS gene's eligible set, so each gene's results
+        # estimate its own filter. Liquidity order made every gene buy the same top markets.
+        rows.sort(key=lambda r: r["slug"])
+        random.Random(f"{cfg.get('pick_seed', book_id)}|{today()}").shuffle(rows)
+    else:
+        # Deepest books first: liquidity is the one filter the losses actually separate on.
+        rows.sort(key=lambda r: r["liquidity"], reverse=True)
     out, seen_events = [], set()
     for r in rows:
         if r["event"] in seen_events:
@@ -924,6 +931,10 @@ def action_text(opened: list[dict[str, Any]], settled: list[dict[str, Any]]) -> 
 def run(dry_run: bool = False, daily_budget: float | None = None) -> dict[str, Any]:
     cfg = read_json(CONFIG, {})
     books = cfg.get("books", {}) if isinstance(cfg, dict) else {}
+    # genome.py's living genes run as extra books (generated file; the bank is genome/genes.json).
+    genome_books = read_json(BOT / "genome" / "books.json", {})
+    if isinstance(genome_books, dict):
+        books = {**books, **{k: v for k, v in genome_books.items() if k not in books}}
     lane_groups = cfg.get("lane_groups", {}) if isinstance(cfg, dict) else {}
     if not isinstance(lane_groups, dict):
         lane_groups = {}

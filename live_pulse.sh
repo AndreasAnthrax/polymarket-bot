@@ -53,6 +53,13 @@ fi
   timeout 90s "$PYTHON" "$BOT_DIR/lp_forward.py" run >/dev/null 2>&1 \
     || echo "lp_forward.py failed (non-fatal)"
 
+  # Homeostasis: sense every pipeline, run whitelisted reflexes, verify by re-sensing.
+  # Posts to #poly-tripwires only when a sensor newly fails or a reflex fails verification.
+  timeout 360s "$PYTHON" "$BOT_DIR/homeostasis.py" >/dev/null 2>&1 \
+    || echo "homeostasis.py failed (non-fatal)"
+  bash "$BOT_DIR/poly_alert_post.sh" "$BOT_DIR/homeostasis_brief.txt" 1510838213621715015 >/dev/null 2>&1 \
+    || echo "homeostasis alert post failed (non-fatal)"
+
   # RADAR scan context (SEC filings, sector trend pulse).
   timeout 90s "$PYTHON" "$BOT_DIR/radar_bridge.py" >/dev/null 2>&1 \
     || echo "radar_bridge.py failed (non-fatal)"
