@@ -309,7 +309,7 @@ def report(conf: dict, bank: dict, events: list[str] | None = None) -> str:
                      f"| generations run {sum(1 for x in gens if x.get('ran'))} "
                      f"| needs {lc['min_settled_events']} settled events per gene before selection")
         for g in genes[:12]:
-            e = g.get("eval") or {}
+            e = evaluate(g, lc) if g["status"] != RETIRED else (g.get("eval") or {})   # live, not the daily cache
             p = g["params"]
             m = e.get("edge_margin")
             lines.append(
