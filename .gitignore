@@ -67,3 +67,4 @@ tmp_docs/
 # Swift build products (PolyDesk source IS tracked; 309M of artifacts is not)
 PolyDesk/.build/
 PolyDesk/build/
+lp_forward_state.json

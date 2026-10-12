@@ -49,6 +49,10 @@ fi
   # $103 net, 2/37 green sessions. launchd job → com.andy.polymarket-daytrade.plist.disabled-2026-10-12.
   # Code and ledgers kept for reference; re-enable both together if a new hypothesis is pre-registered.
 
+  # Forward paper LP: settle fills from the real path, accrue rewards, re-quote. No orders.
+  timeout 90s "$PYTHON" "$BOT_DIR/lp_forward.py" run >/dev/null 2>&1 \
+    || echo "lp_forward.py failed (non-fatal)"
+
   # RADAR scan context (SEC filings, sector trend pulse).
   timeout 90s "$PYTHON" "$BOT_DIR/radar_bridge.py" >/dev/null 2>&1 \
     || echo "radar_bridge.py failed (non-fatal)"
