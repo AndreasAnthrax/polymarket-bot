@@ -1,6 +1,6 @@
 # Polymarket lessons — what doesn't kill us makes us stronger
 
-_Auto-harvested from paper losses, reversal notes, and killed lanes. 53 lessons across 6 root causes. Updated 2026-10-11._
+_Auto-harvested from paper losses, reversal notes, and killed lanes. 53 lessons across 6 root causes. Updated 2026-10-12._
 
 **Total paper losses logged: $-175.56** (tuition paid).
 
