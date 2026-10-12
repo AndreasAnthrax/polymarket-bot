@@ -1,6 +1,6 @@
 # Polymarket lessons — what doesn't kill us makes us stronger
 
-_Auto-harvested from paper losses, reversal notes, and killed lanes. 54 lessons across 7 root causes. Updated 2026-10-12._
+_Auto-harvested from paper losses, reversal notes, and killed lanes. 58 lessons across 7 root causes. Updated 2026-10-12._
 
 **Total paper losses logged: $-175.56** (tuition paid).
 
@@ -53,6 +53,13 @@ _Auto-harvested from paper losses, reversal notes, and killed lanes. 54 lessons 
 - _2026-08-18_ — Tested day_trade (book=orb_breakout|tf=5m|stop=1.0|target=1.5|cfg=a673ff0417) → NO_EDGE: be=0.629 wl=0.106
 - _2026-08-21_ — Tested day_trade (book=gap_fade|tf=5m|stop=1.5|target=px|cfg=4b216e2d71) → NO_EDGE: be=0.517 wl=0.098 drag=0.10
 
+## silent-stall  (5)
+- _2026-10-12_ — OBSERVER cron reported "ok" every day 09-03→10-12 while observer_scribe found 0 clean candidates (fetch_active only saw 500 markets) — zero forecasts for 40 days. A green cron status is not evidence of output: measure throughput (homeostasis observer_forecasts sensor), and let gamma filter server-side instead of filtering a truncated slice client-side.
+- _2026-10-12_ — paper_lab's 'NO-carry watch' book was INVERTED for months: pmxt_no_carry picked YES ≥ 0.85 and bought NO, i.e. 3–14¢ longshots. Its +$327 / +65% was one ticket (Pelino NO @ 0.085); the other five went to −100%. A book's headline P&L proves nothing until you check it trades the band it claims — homeostasis now senses every NO-carry book's positions against its own band.
+- _2026-10-12_ — no_carry_scan.fetch_active read 500 of ~16,900 markets: gamma caps pages at 100 rows but the loop stepped offset by 500, and gamma 422s past offset ~2,100 anyway. The 08-21 pagination fix covered five lanes and missed this one. Assert row counts against the known universe size, and page by keyset (liquidity_num_max), not offset.
+- _2026-10-12_ — PolyLLM :8765 had two supervisors: at boot on 10-04 vc-watchdog's nohup copy won the port, the launchd job crash-looped on 'address in use' for 8 days, and the survivor ran without POLYLLM_STREAM_PASSTHROUGH_MODELS. Health checks stayed green because *something* answered. One owner per port — check that the port's PID equals the launchd PID, not just that /healthz responds.
+- _2026-10-12_ — brier_loop score checked open rows in ledger order under a 25-check cap; the oldest rows (voided tennis 0.5/0.5, slugs gamma dropped) can never resolve and ate all 25 checks daily, so 816 past-end forecasts went unscored from early August and every forecast verdict froze at July's n. Capped work queues need terminal states and least-recently-checked ordering, and a backlog sensor.
+
 ## signal / directional  (4)
 - _2026-08-19_ — Lost $-4.48 over 15 day trades (6 stops vs 2 targets; gross $-3.44 − costs $1.04)
 - _2026-08-31_ — Lost $-4.60 over 23 day trades (4 stops vs 14 targets; gross $-3.03 − costs $1.58)
@@ -68,6 +75,3 @@ _Auto-harvested from paper losses, reversal notes, and killed lanes. 54 lessons 
 
 ## dead-leg / non-fillable  (1)
 - _2026-06-04_ — instant-booked NO-arb reversed 2026-06-05: new dead_leg guard rejects it (2 legs at NO=$1.00, non-fillable). P&L is now booked at resolution, not at open.
-
-## silent-stall  (1)
-- _2026-10-12_ — OBSERVER cron reported "ok" every day 09-03→10-12 while observer_scribe found 0 clean candidates (fetch_active only saw 500 markets) — zero forecasts for 40 days. A green cron status is not evidence of output: measure throughput (homeostasis observer_forecasts sensor), and let gamma filter server-side instead of filtering a truncated slice client-side.
