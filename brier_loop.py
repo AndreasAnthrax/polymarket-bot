@@ -304,15 +304,22 @@ def cmd_score(args):
         except Exception:
             return None
 
+    # 2026-10-12 HEAD-OF-LINE FIX. Rows were checked in ledger order under a 25-check cap, and the
+    # oldest rows can NEVER resolve: voided markets (tennis retirements settle 0.5/0.5, which
+    # winner_index rightly refuses) and slugs gamma no longer returns. They took all 25 checks every
+    # day, so from ~early August nothing behind them was ever scored — 816 past-end forecasts sat
+    # ungraded and every forecast verdict froze at July's n. Now: void/missing are TERMINAL states,
+    # and the least-recently-checked rows go first so no row can starve the rest.
     open_rows = []
     for r in rows:
-        if r.get("outcome") is not None:
+        if r.get("outcome") is not None or r.get("score_terminal"):
             continue
         end = _ts(r.get("end_date"))
         if end and end > now:
             continue
         open_rows.append(r)
-    resolved_now = 0
+    open_rows.sort(key=lambda r: r.get("last_checked_at") or "")
+    resolved_now = voided_now = 0
     checked = skipped_budget = score_errors = 0
     deadline = time.monotonic() + max(1, args.budget_seconds)
     for r in open_rows:
@@ -326,19 +333,31 @@ def cmd_score(args):
             checked += 1
             score_errors += 1
             r["last_score_error"] = f"{type(e).__name__}: {e}"
-            g = []
-        if g:
-            wi = winner_index(g[0])
-            if wi is not None:
-                r["outcome"] = 1 if wi == 0 else 0; resolved_now += 1
+            g = None
+        r["last_checked_at"] = now.isoformat()
+        if g is None:
+            continue
+        if not g:
+            r["score_misses"] = int(r.get("score_misses") or 0) + 1
+            if r["score_misses"] >= 3:
+                r["score_terminal"] = "missing_from_gamma"
+            continue
+        wi = winner_index(g[0])
+        if wi is not None:
+            r["outcome"] = 1 if wi == 0 else 0; resolved_now += 1
+        elif g[0].get("closed"):
+            prices = [float(x) for x in (parse_json_field(g[0].get("outcomePrices")) or [])]
+            if prices and max(prices) < 0.99:
+                r["score_terminal"] = "void"; voided_now += 1
     with open(LEDGER, "w", encoding="utf-8") as f:
         for r in rows:
             f.write(json.dumps(r) + "\n")
     scored = [r for r in rows if r.get("outcome") is not None]
     with_f = [r for r in scored if r.get("forecast_prob") is not None]
 
-    if skipped_budget or score_errors:
-        print(f"  score resolver: checked {checked}, errors {score_errors}, skipped_by_budget {skipped_budget}")
+    if skipped_budget or score_errors or voided_now:
+        print(f"  score resolver: checked {checked}, resolved {resolved_now}, voided {voided_now}, "
+              f"errors {score_errors}, skipped_by_budget {skipped_budget}")
 
     # timestamp-integrity guard (2026-07-04): a "forecast" logged AFTER the market ended, or logged
     # hours after the crowd price it's graded against, is lookahead — not a forecast. Found live:
@@ -426,7 +445,7 @@ def main():
     sc = sub.add_parser("score")
     sc.add_argument("--gamma-timeout", type=float, default=SCORE_GAMMA_TIMEOUT)
     sc.add_argument("--budget-seconds", type=float, default=SCORE_BUDGET_SECONDS)
-    sc.add_argument("--max-checks", type=int, default=25)
+    sc.add_argument("--max-checks", type=int, default=200)
     args = ap.parse_args()
     return {"baseline": cmd_baseline, "snapshot": cmd_snapshot, "pending": cmd_pending,
             "forecast": cmd_forecast, "score": cmd_score}[args.cmd](args)
