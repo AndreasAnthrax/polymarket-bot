@@ -38,16 +38,43 @@ def parse_iso(s):
         return None
 
 
-def fetch_active(pages=6, per=500):
-    out = []
-    for off in range(0, pages * per, per):
+def fetch_active(min_liq=1000.0, max_rows=3000):
+    """Active markets, most liquid first, down to `min_liq`.
+
+    2026-10-12 PAGINATION FIX (the 08-21 fix in no_carry_backfill missed this function). This asked
+    for limit=500 and advanced `off += 500`, but gamma caps a page at 100 rows — so it read rows
+    0-99, 500-599, … and returned 500 of ~2,000+ markets: every caller (no_carry_logger,
+    calibration_logger, observer_scribe, strategy v2, paper_lab) saw ~1/5 of the universe.
+    Offset paging can't simply be repaired either: gamma 422s past offset ~2,100, which in
+    liquidity order is ~$47k — above the $10k floor NO-carry trades at. So page by KEYSET on
+    liquidity: each request asks for rows at or below the last liquidity seen.
+    """
+    PAGE = 100
+    out, seen = [], set()
+    cursor, off = None, 0
+    while len(out) < max_rows:
+        params = {"active": "true", "closed": "false", "limit": str(PAGE), "offset": str(off),
+                  "order": "liquidity", "ascending": "false", "liquidity_num_min": str(min_liq)}
+        if cursor is not None:
+            params["liquidity_num_max"] = repr(cursor)
         try:
-            ms = get(GAMMA, {"active": "true", "closed": "false", "limit": str(per), "offset": str(off)})
-        except Exception:
+            ms = get(GAMMA, params)
+        except Exception as exc:
+            print(f"  fetch_active stopped after {len(out)} rows: {type(exc).__name__}: {exc}", file=sys.stderr)
             break
         if not ms:
             break
-        out += ms
+        fresh = [m for m in ms if m.get("id") not in seen]
+        for m in fresh:
+            seen.add(m.get("id"))
+        out += fresh
+        last = float(ms[-1].get("liquidityNum") or 0.0)
+        if len(ms) < PAGE:
+            break
+        if cursor is not None and last >= cursor:
+            off += PAGE        # a full page of ties at one liquidity value — step past them
+        else:
+            cursor, off = last, 0
     return out
 
 

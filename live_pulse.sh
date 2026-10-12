@@ -45,9 +45,9 @@ fi
   timeout 90s "$PYTHON" "$BOT_DIR/world_intel_scan.py" >/dev/null 2>&1 \
     || echo "world_intel_scan.py failed (non-fatal)"
 
-  # Re-read the gate and mark open swing positions to live prices. Does NOT trade.
-  timeout 120s "$PYTHON" "$BOT_DIR/day_trade_lab.py" --mark >/dev/null 2>&1 \
-    || echo "day_trade_lab.py --mark failed (non-fatal)"
+  # Day-trade lab RETIRED 2026-10-12: 850 trades over 37 sessions lost $46 GROSS (before costs),
+  # $103 net, 2/37 green sessions. launchd job → com.andy.polymarket-daytrade.plist.disabled-2026-10-12.
+  # Code and ledgers kept for reference; re-enable both together if a new hypothesis is pre-registered.
 
   # RADAR scan context (SEC filings, sector trend pulse).
   timeout 90s "$PYTHON" "$BOT_DIR/radar_bridge.py" >/dev/null 2>&1 \

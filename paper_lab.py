@@ -10,6 +10,7 @@ import argparse
 import datetime as dt
 import json
 import os
+import re
 import tempfile
 import urllib.parse
 import urllib.request
@@ -299,6 +300,113 @@ def pmxt_price_by_slug() -> dict[str, float]:
     return out
 
 
+# 2026-10-12: the old `pmxt_no_carry` source selected YES>=0.85 and bought NO — i.e. 3-14c
+# longshots, the INVERSE of NO-carry. Its +65% was one ticket (Pelino RI primary NO @ 0.085).
+# This source reads live gamma and applies what 171 resolved no_carry_ledger rows say:
+#   liquidity >= $10k        13/18 losses sit below it
+#   NO entry 0.88-0.97       0.80-0.88 realized 66.7% vs 86.6% implied; >0.97 has no carry left
+#   no primaries/nominations 3 of 5 event losses ≥$10k; subset mean −3.85%/leg (FORWARD TEST —
+#                            this cut was chosen after seeing the losses)
+#   one leg per event        the World Cup was 22 legs of one outcome
+# Entry is the executable NO ask (1 − YES best bid), not the mid.
+_PRIMARY_RE = re.compile(r"primary|nominee|nomination|caucus", re.I)
+_LIVE_CACHE: list[dict[str, Any]] | None = None
+
+
+def live_gamma_markets() -> list[dict[str, Any]]:
+    global _LIVE_CACHE
+    if _LIVE_CACHE is None:
+        import no_carry_scan
+        try:
+            # Full >=$10k universe (~17k markets, ~70s); callers elsewhere get the top 3,000.
+            _LIVE_CACHE = no_carry_scan.fetch_active(min_liq=10000.0, max_rows=25000)
+        except Exception:
+            _LIVE_CACHE = []
+    return _LIVE_CACHE
+
+
+def gamma_yes_price(market: dict[str, Any]) -> float | None:
+    try:
+        outs = [str(o).lower() for o in json.loads(market.get("outcomes") or "[]")]
+        prices = [float(x) for x in json.loads(market.get("outcomePrices") or "[]")]
+    except Exception:
+        return None
+    if outs != ["yes", "no"] or len(prices) != 2:
+        return None
+    return prices[0]
+
+
+def live_price_by_slug() -> dict[str, float]:
+    out: dict[str, float] = {}
+    for market in live_gamma_markets():
+        yes = gamma_yes_price(market)
+        if market.get("slug") and yes is not None and 0.0 < yes < 1.0:
+            out[market["slug"]] = yes
+    return out
+
+
+def live_no_carry_candidates(book_id: str, cfg: dict[str, Any], stake: float) -> list[dict[str, Any]]:
+    lo = fnum(cfg.get("min_no"), 0.88)
+    hi = fnum(cfg.get("max_no"), 0.97)
+    liq_floor = fnum(cfg.get("min_liquidity"), 10000.0)
+    min_days = fnum(cfg.get("min_days"), 3.0)
+    max_days = fnum(cfg.get("max_days"), 120.0)
+    skip_primaries = bool(cfg.get("skip_primaries", True))
+    clusters = cfg.get("clusters") or {}
+    now = now_utc()
+    rows = []
+    for m in live_gamma_markets():
+        yes = gamma_yes_price(m)
+        question = m.get("question") or ""
+        if yes is None or not m.get("slug") or not m.get("acceptingOrders", True):
+            continue
+        if skip_primaries and _PRIMARY_RE.search(question):
+            continue
+        liq = fnum(m.get("liquidityNum") or m.get("liquidity"))
+        if liq < liq_floor:
+            continue
+        try:
+            end = dt.datetime.fromisoformat(str(m.get("endDate")).replace("Z", "+00:00"))
+        except Exception:
+            continue
+        days = (end - now).total_seconds() / 86400
+        if not (min_days <= days <= max_days):
+            continue
+        bid = fnum(m.get("bestBid"), -1.0)
+        entry = 1.0 - bid if 0.0 < bid < 1.0 else min(1.0 - yes + 0.01, 0.999)
+        if not (lo <= entry <= hi):
+            continue
+        event = ((m.get("events") or [{}])[0] or {}).get("slug") or m["slug"]
+        cluster = next((name for name, words in clusters.items()
+                        if any(w.lower() in question.lower() for w in words)), None)
+        rows.append({
+            "book_id": book_id,
+            "slug": m["slug"],
+            "question": question[:160],
+            "theme": "no_carry",
+            "side": "NO",
+            "entry_price": round(entry, 4),
+            "stake": stake,
+            "liquidity": liq,
+            "event": event,
+            "cluster": cluster,
+            "end_date": m.get("endDate"),
+            "days_at_entry": round(days, 1),
+            "annualized_carry": round(((1.0 - entry) / entry) * 365.0 / max(days, 1.0), 4),
+            "source": "gamma_live",
+            "reason": f"NO-carry: NO ask {entry:.3f}, liq ${liq:,.0f}, {days:.0f}d",
+        })
+    # Deepest books first: liquidity is the one filter the losses actually separate on.
+    rows.sort(key=lambda r: r["liquidity"], reverse=True)
+    out, seen_events = [], set()
+    for r in rows:
+        if r["event"] in seen_events:
+            continue
+        seen_events.add(r["event"])
+        out.append(r)
+    return out
+
+
 def mark_open_positions(state: dict[str, Any], marks: dict[str, float]) -> None:
     marked_at = now_utc().isoformat()
     for pos in state.get("open_positions", []):
@@ -338,13 +446,8 @@ def build_candidates(book_id: str, cfg: dict[str, Any]) -> list[dict[str, Any]]:
                 if m.get("theme") in themes and fnum(m.get("liquidity")) >= liq and fnum(m.get("yes"), -1) > 0]
         rows.sort(key=lambda r: (abs(fnum(r.get("one_day_change"))), fnum(r.get("liquidity"))), reverse=True)
         return [candidate_from_market(book_id, m, "YES", "macro/geopolitical watched row", stake) for m in rows]
-    if source == "pmxt_no_carry":
-        lo = fnum(cfg.get("min_yes"), 0.85)
-        liq = fnum(cfg.get("min_liquidity"), 10000.0)
-        rows = [m for m in pmxt_markets()
-                if fnum(m.get("yes"), -1) >= lo and fnum(m.get("liquidity")) >= liq]
-        rows.sort(key=lambda r: fnum(r.get("liquidity")), reverse=True)
-        return [candidate_from_market(book_id, m, "NO", "high YES price tested from NO side", stake) for m in rows]
+    if source == "live_no_carry":
+        return live_no_carry_candidates(book_id, cfg, stake)
     if source == "pmxt_momentum":
         liq = fnum(cfg.get("min_liquidity"), 1000.0)
         move = fnum(cfg.get("min_abs_change"), 0.01)
@@ -473,6 +576,15 @@ def open_new_positions(state: dict[str, Any], book_id: str, cfg: dict[str, Any],
     max_open = int(cfg.get("max_open", 10))
     max_new = int(cfg.get("max_new_per_run", 3))
     free_slots = max(0, max_open - len(state.get("open_positions", [])))
+    held_events = {p.get("event") for p in state.get("open_positions", []) if p.get("event")}
+    # Distinct events can still share one outcome (every midterm market settles on 11/3).
+    max_per_cluster = int(cfg.get("max_per_cluster", 0))
+    held_clusters: dict[str, int] = {}
+    for p in state.get("open_positions", []):
+        if p.get("cluster"):
+            held_clusters[p["cluster"]] = held_clusters.get(p["cluster"], 0) + 1
+    # Books flagged cap_to_bankroll never commit more than they hold (no phantom leverage).
+    cash = fnum(state.get("bankroll")) - sum(fnum(p.get("stake")) for p in state.get("open_positions", []))
     opened = []
     for cand in build_candidates(book_id, cfg):
         if len(opened) >= min(max_new, free_slots):
@@ -480,6 +592,12 @@ def open_new_positions(state: dict[str, Any], book_id: str, cfg: dict[str, Any],
         key = candidate_key(book_id, cand)
         if key in already:
             continue
+        if cand.get("event") and cand["event"] in held_events:
+            continue
+        if max_per_cluster and cand.get("cluster") and held_clusters.get(cand["cluster"], 0) >= max_per_cluster:
+            continue
+        if cfg.get("cap_to_bankroll") and fnum(cand.get("stake")) > cash:
+            break
         if fnum(cand.get("entry_price")) <= 0 or fnum(cand.get("entry_price")) >= 1:
             continue
         pos = {
@@ -490,6 +608,10 @@ def open_new_positions(state: dict[str, Any], book_id: str, cfg: dict[str, Any],
             "status": "open",
         }
         opened.append(pos)
+        held_events.add(cand.get("event"))
+        if cand.get("cluster"):
+            held_clusters[cand["cluster"]] = held_clusters.get(cand["cluster"], 0) + 1
+        cash -= fnum(cand.get("stake"))
     if opened and not dry_run:
         state["open_positions"] = state.get("open_positions", []) + opened
     return opened
@@ -811,6 +933,8 @@ def run(dry_run: bool = False, daily_budget: float | None = None) -> dict[str, A
         budget = save_budget(daily_budget) if not dry_run else {**budget, "daily_amount": round(max(0.0, daily_budget), 2)}
     books = sized_book_configs(books, budget, lane_groups)
     marks = pmxt_price_by_slug()
+    if any(isinstance(b, dict) and b.get("source") == "live_no_carry" for b in books.values()):
+        marks.update(live_price_by_slug())
     summaries = []
     run_rows = []
     states: dict[str, dict[str, Any]] = {}

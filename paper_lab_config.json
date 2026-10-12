@@ -50,18 +50,104 @@
       "max_open": 10,
       "max_new_per_run": 3,
       "min_liquidity": 10000.0,
-      "themes": ["central_banks", "iran_war", "russia_ukraine", "china_taiwan", "oil_energy", "world_economies"]
+      "themes": [
+        "central_banks",
+        "iran_war",
+        "russia_ukraine",
+        "china_taiwan",
+        "oil_energy",
+        "world_economies"
+      ]
     },
     "no_carry_watch": {
-      "label": "NO-carry watch",
+      "label": "NO-carry (live, filtered)",
       "lane_group": "core",
-      "source": "pmxt_no_carry",
+      "source": "live_no_carry",
+      "_comment": "2026-10-12 rebuild: old pmxt_no_carry bought 3-14c NO longshots (inverted). Filters from 171 resolved no_carry_ledger rows; skip_primaries is a forward test chosen post-hoc.",
       "starting_bankroll": 500.0,
-      "stake": 5.0,
-      "max_open": 12,
-      "max_new_per_run": 3,
+      "max_position_stake": 20.0,
+      "min_position_stake": 20.0,
+      "cap_to_bankroll": true,
+      "max_open": 25,
+      "max_new_per_run": 5,
       "min_liquidity": 10000.0,
-      "min_yes": 0.85
+      "min_no": 0.88,
+      "max_no": 0.97,
+      "min_days": 3,
+      "max_days": 120,
+      "skip_primaries": true,
+      "max_per_cluster": 2,
+      "clusters": {
+        "us_midterms": [
+          "House",
+          "Senate",
+          "Midterm",
+          "Balance of Power",
+          "Governor",
+          "Congress"
+        ],
+        "iran_gulf": [
+          "Iran",
+          "Hormuz",
+          "Kharg",
+          "Bab el-Mandeb",
+          "Houthi",
+          "Israel"
+        ],
+        "crypto_price": [
+          "Bitcoin",
+          "Ethereum",
+          "Solana",
+          "XRP",
+          "BTC",
+          "ETH",
+          "Dogecoin"
+        ],
+        "russia_ukraine": [
+          "Russia",
+          "Putin",
+          "Ukraine",
+          "Zelensky",
+          "NATO"
+        ],
+        "trump_admin": [
+          "Trump",
+          "Vance",
+          "White House",
+          "Cabinet"
+        ],
+        "china_taiwan": [
+          "China",
+          "Taiwan",
+          "Xi Jinping"
+        ],
+        "fed_rates": [
+          "Fed ",
+          "Fed's",
+          "interest rate",
+          "rate cut",
+          "FOMC",
+          "Powell"
+        ],
+        "weather": [
+          "temperature",
+          "hurricane",
+          "Highest temp",
+          "Lowest temp"
+        ],
+        "sports_title": [
+          "Championship",
+          "Cup",
+          "Super Bowl",
+          "World Series",
+          "NBA",
+          "NFL",
+          "Premier League"
+        ],
+        "state_policy": [
+          "data center moratorium"
+        ]
+      }
     },
     "observer_divergence": {
       "label": "Observer divergence",

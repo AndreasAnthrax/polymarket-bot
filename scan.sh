@@ -132,7 +132,7 @@ trap 'rm -rf "$LOCK_DIR"' EXIT
 
   echo "[6/8] Paper lab multi-book runner..."
   T0=$(date +%s)
-  timeout 120s "$PYTHON" "$BOT_DIR/paper_lab.py" run \
+  timeout 300s "$PYTHON" "$BOT_DIR/paper_lab.py" run \
     || echo "paper_lab.py failed or timed out (non-fatal)"
   echo "[timing] paper_lab: $(($(date +%s) - T0))s"
 
