@@ -1,8 +1,41 @@
 # Polymarket lessons — what doesn't kill us makes us stronger
 
-_Auto-harvested from paper losses, reversal notes, and killed lanes. 25 lessons across 6 root causes. Updated 2026-08-24._
+_Auto-harvested from paper losses, reversal notes, and killed lanes. 53 lessons across 6 root causes. Updated 2026-10-11._
 
-**Total paper losses logged: $-84.04** (tuition paid).
+**Total paper losses logged: $-175.56** (tuition paid).
+
+## cost-drag / stop-too-tight  (31)
+- _2026-08-18_ — Lost $-5.06 over 32 day trades (21 stops vs 9 targets; gross $-2.83 − costs $2.23)
+- _2026-08-19_ — Tested day_trade (book=orb_breakout|tf=5m|stop=1.0|target=1.5|cfg=9fd73a2f21) → NO_EDGE: be=0.484 wl=0.127 drag=0.52 cost-drag blocked: stop too tight vs slippage
+- _2026-08-19_ — Tested day_trade (book=vwap_reversion|tf=5m|stop=1.5|target=px|cfg=d3d0c30307) → NO_EDGE: be=0.512 wl=0.131 drag=0.42 cost-drag blocked: stop too tight vs slippage
+- _2026-08-19_ — Tested day_trade (book=vwap_reversion|tf=5m|stop=1.5|target=px|cfg=f69b72609f) → NO_EDGE: be=0.512 wl=0.133 drag=0.42 cost-drag blocked: stop too tight vs slippage
+- _2026-08-20_ — Lost $-3.94 over 26 day trades (10 stops vs 1 targets; gross $-2.14 − costs $1.80)
+- _2026-08-21_ — Lost $-0.41 over 24 day trades (4 stops vs 9 targets; gross $+1.24 − costs $1.66)
+- _2026-08-25_ — Lost $-2.64 over 20 day trades (2 stops vs 7 targets; gross $-1.26 − costs $1.38)
+- _2026-08-26_ — Lost $-1.60 over 23 day trades (4 stops vs 9 targets; gross $-0.01 − costs $1.58)
+- _2026-08-27_ — Lost $-3.79 over 28 day trades (6 stops vs 13 targets; gross $-1.86 − costs $1.93)
+- _2026-08-28_ — Lost $-3.83 over 22 day trades (6 stops vs 7 targets; gross $-2.32 − costs $1.51)
+- _2026-09-01_ — Lost $-4.16 over 28 day trades (10 stops vs 5 targets; gross $-2.26 − costs $1.91)
+- _2026-09-03_ — Lost $-1.84 over 21 day trades (6 stops vs 3 targets; gross $-0.41 − costs $1.43)
+- _2026-09-04_ — Lost $-0.59 over 22 day trades (2 stops vs 9 targets; gross $+0.90 − costs $1.50)
+- _2026-09-08_ — Lost $-1.24 over 21 day trades (3 stops vs 10 targets; gross $+0.19 − costs $1.43)
+- _2026-09-09_ — Lost $-0.03 over 16 day trades (3 stops vs 5 targets; gross $+1.05 − costs $1.08)
+- _2026-09-11_ — Lost $-2.18 over 26 day trades (4 stops vs 11 targets; gross $-0.41 − costs $1.76)
+- _2026-09-14_ — Lost $-4.20 over 37 day trades (7 stops vs 17 targets; gross $-1.71 − costs $2.49)
+- _2026-09-15_ — Lost $-2.42 over 21 day trades (3 stops vs 8 targets; gross $-1.02 − costs $1.41)
+- _2026-09-16_ — Lost $-6.24 over 52 day trades (24 stops vs 26 targets; gross $-2.78 − costs $3.47)
+- _2026-09-17_ — Lost $-3.19 over 19 day trades (4 stops vs 4 targets; gross $-1.91 − costs $1.28)
+- _2026-09-21_ — Lost $-3.49 over 30 day trades (9 stops vs 11 targets; gross $-1.50 − costs $1.99)
+- _2026-09-22_ — Lost $-1.04 over 23 day trades (5 stops vs 8 targets; gross $+0.48 − costs $1.52)
+- _2026-09-23_ — Lost $-3.73 over 20 day trades (6 stops vs 4 targets; gross $-2.41 − costs $1.32)
+- _2026-09-24_ — Lost $-5.20 over 28 day trades (11 stops vs 10 targets; gross $-3.36 − costs $1.85)
+- _2026-09-25_ — Lost $-3.07 over 25 day trades (9 stops vs 5 targets; gross $-1.44 − costs $1.63)
+- _2026-09-28_ — Lost $-6.21 over 35 day trades (14 stops vs 9 targets; gross $-3.93 − costs $2.28)
+- _2026-09-29_ — Lost $-3.49 over 26 day trades (4 stops vs 14 targets; gross $-1.79 − costs $1.70)
+- _2026-09-30_ — Lost $-3.27 over 25 day trades (9 stops vs 8 targets; gross $-1.65 − costs $1.62)
+- _2026-10-01_ — Lost $-5.17 over 33 day trades (11 stops vs 14 targets; gross $-3.04 − costs $2.13)
+- _2026-10-06_ — Lost $-2.89 over 24 day trades (4 stops vs 6 targets; gross $-1.34 − costs $1.55)
+- _2026-10-09_ — Lost $-0.57 over 15 day trades (2 stops vs 3 targets; gross $+0.39 − costs $0.96)
 
 ## other  (14)
 - _2026-06-05_ — Tested brier (observer_vs_crowd) → NO_EDGE
@@ -20,13 +53,11 @@ _Auto-harvested from paper losses, reversal notes, and killed lanes. 25 lessons 
 - _2026-08-18_ — Tested day_trade (book=orb_breakout|tf=5m|stop=1.0|target=1.5|cfg=a673ff0417) → NO_EDGE: be=0.629 wl=0.106
 - _2026-08-21_ — Tested day_trade (book=gap_fade|tf=5m|stop=1.5|target=px|cfg=4b216e2d71) → NO_EDGE: be=0.517 wl=0.098 drag=0.10
 
-## cost-drag / stop-too-tight  (6)
-- _2026-08-18_ — Lost $-5.06 over 32 day trades (21 stops vs 9 targets; gross $-2.83 − costs $2.23)
-- _2026-08-19_ — Tested day_trade (book=orb_breakout|tf=5m|stop=1.0|target=1.5|cfg=9fd73a2f21) → NO_EDGE: be=0.484 wl=0.127 drag=0.52 cost-drag blocked: stop too tight vs slippage
-- _2026-08-19_ — Tested day_trade (book=vwap_reversion|tf=5m|stop=1.5|target=px|cfg=d3d0c30307) → NO_EDGE: be=0.512 wl=0.131 drag=0.42 cost-drag blocked: stop too tight vs slippage
-- _2026-08-19_ — Tested day_trade (book=vwap_reversion|tf=5m|stop=1.5|target=px|cfg=f69b72609f) → NO_EDGE: be=0.512 wl=0.133 drag=0.42 cost-drag blocked: stop too tight vs slippage
-- _2026-08-20_ — Lost $-3.94 over 26 day trades (10 stops vs 1 targets; gross $-2.14 − costs $1.80)
-- _2026-08-21_ — Lost $-0.41 over 24 day trades (4 stops vs 9 targets; gross $+1.24 − costs $1.66)
+## signal / directional  (4)
+- _2026-08-19_ — Lost $-4.48 over 15 day trades (6 stops vs 2 targets; gross $-3.44 − costs $1.04)
+- _2026-08-31_ — Lost $-4.60 over 23 day trades (4 stops vs 14 targets; gross $-3.03 − costs $1.58)
+- _2026-09-10_ — Lost $-5.28 over 25 day trades (4 stops vs 10 targets; gross $-3.59 − costs $1.70)
+- _2026-09-18_ — Lost $-5.56 over 24 day trades (6 stops vs 9 targets; gross $-3.97 − costs $1.60)
 
 ## non-exhaustive-cluster  (2)
 - _2026-06-06_ — Lost $-46.30 on YES_ARB — Will Alexander Zverev win the 2026 Men's French Open?
@@ -37,6 +68,3 @@ _Auto-harvested from paper losses, reversal notes, and killed lanes. 25 lessons 
 
 ## dead-leg / non-fillable  (1)
 - _2026-06-04_ — instant-booked NO-arb reversed 2026-06-05: new dead_leg guard rejects it (2 legs at NO=$1.00, non-fillable). P&L is now booked at resolution, not at open.
-
-## signal / directional  (1)
-- _2026-08-19_ — Lost $-4.48 over 15 day trades (6 stops vs 2 targets; gross $-3.44 − costs $1.04)
