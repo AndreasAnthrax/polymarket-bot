@@ -38,7 +38,7 @@ def parse_iso(s):
         return None
 
 
-def fetch_active(min_liq=1000.0, max_rows=3000):
+def fetch_active(min_liq=1000.0, max_rows=3000, extra=None):
     """Active markets, most liquid first, down to `min_liq`.
 
     2026-10-12 PAGINATION FIX (the 08-21 fix in no_carry_backfill missed this function). This asked
@@ -54,7 +54,8 @@ def fetch_active(min_liq=1000.0, max_rows=3000):
     cursor, off = None, 0
     while len(out) < max_rows:
         params = {"active": "true", "closed": "false", "limit": str(PAGE), "offset": str(off),
-                  "order": "liquidity", "ascending": "false", "liquidity_num_min": str(min_liq)}
+                  "order": "liquidity", "ascending": "false", "liquidity_num_min": str(min_liq),
+                  **(extra or {})}
         if cursor is not None:
             params["liquidity_num_max"] = repr(cursor)
         try:

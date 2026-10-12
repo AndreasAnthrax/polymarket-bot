@@ -122,7 +122,13 @@ def cmd_candidates(a) -> int:
     try:
         signal.signal(signal.SIGALRM, _candidate_timeout)
         signal.setitimer(signal.ITIMER_REAL, max(1.0, CANDIDATE_FETCH_TIMEOUT))
-        ms = S.fetch_active()
+        # 2026-10-12: ask gamma for the horizon/volume window server-side. The old unfiltered fetch
+        # read 500 of ~17k markets (no_carry_scan pagination bug) and returned 0 candidates every
+        # day from Sep 3 to Oct 12 — the OBSERVER "stall" while its cron reported ok.
+        ms = S.fetch_active(min_liq=0, max_rows=3000, extra={
+            "end_date_min": (now + dt.timedelta(days=a.min_days)).strftime("%Y-%m-%dT%H:%M:%SZ"),
+            "end_date_max": (now + dt.timedelta(days=a.max_days)).strftime("%Y-%m-%dT%H:%M:%SZ"),
+            "volume_num_min": str(int(a.min_vol))})
     except CandidateFetchTimeout as e:
         print(f"warning: {e}; continuing with 0 candidates", file=sys.stderr)
         ms = []
@@ -155,7 +161,21 @@ def cmd_candidates(a) -> int:
         if not (a.min_days <= days <= a.max_days):
             continue
         out.append((days, slug, m))
-    out.sort(key=lambda t: t[0])
+    # Research can move a forecast on politics, macro, geopolitics; it can't on a live match, an
+    # e-sports game or a crypto price threshold. Those still fill leftover slots — just last. One
+    # candidate per event so a match and its handicap market don't take two of the slots.
+    def researchable(m) -> int:
+        cat = HQ.category_of(m.get("question"), m.get("category"))
+        return 1 if (m.get("gameStartTime") or cat in ("sports", "crypto")) else 0
+    out.sort(key=lambda t: (researchable(t[2]), t[0]))
+    seen_events, picked = set(), []
+    for days, slug, m in out:
+        ev = ((m.get("events") or [{}])[0] or {}).get("slug") or slug
+        if ev in seen_events:
+            continue
+        seen_events.add(ev)
+        picked.append((days, slug, m))
+    out = picked
     for days, slug, m in out[: a.limit]:
         cat = HQ.category_of(m.get("question"), m.get("category"))
         gst = m.get("gameStartTime") or "-"
