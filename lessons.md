@@ -1,6 +1,6 @@
 # Polymarket lessons — what doesn't kill us makes us stronger
 
-_Auto-harvested from paper losses, reversal notes, and killed lanes. 53 lessons across 6 root causes. Updated 2026-10-12._
+_Auto-harvested from paper losses, reversal notes, and killed lanes. 54 lessons across 7 root causes. Updated 2026-10-12._
 
 **Total paper losses logged: $-175.56** (tuition paid).
 
@@ -68,3 +68,6 @@ _Auto-harvested from paper losses, reversal notes, and killed lanes. 53 lessons 
 
 ## dead-leg / non-fillable  (1)
 - _2026-06-04_ — instant-booked NO-arb reversed 2026-06-05: new dead_leg guard rejects it (2 legs at NO=$1.00, non-fillable). P&L is now booked at resolution, not at open.
+
+## silent-stall  (1)
+- _2026-10-12_ — OBSERVER cron reported "ok" every day 09-03→10-12 while observer_scribe found 0 clean candidates (fetch_active only saw 500 markets) — zero forecasts for 40 days. A green cron status is not evidence of output: measure throughput (homeostasis observer_forecasts sensor), and let gamma filter server-side instead of filtering a truncated slice client-side.
