@@ -1,6 +1,6 @@
 # Polymarket lessons — what doesn't kill us makes us stronger
 
-_Auto-harvested from paper losses, reversal notes, and killed lanes. 59 lessons across 7 root causes. Updated 2026-10-13._
+_Auto-harvested from paper losses, reversal notes, and killed lanes. 62 lessons across 7 root causes. Updated 2026-10-13._
 
 **Total paper losses logged: $-175.56** (tuition paid).
 
@@ -37,7 +37,7 @@ _Auto-harvested from paper losses, reversal notes, and killed lanes. 59 lessons 
 - _2026-10-06_ — Lost $-2.89 over 24 day trades (4 stops vs 6 targets; gross $-1.34 − costs $1.55)
 - _2026-10-09_ — Lost $-0.57 over 15 day trades (2 stops vs 3 targets; gross $+0.39 − costs $0.96)
 
-## other  (14)
+## other  (15)
 - _2026-06-05_ — Tested brier (observer_vs_crowd) → NO_EDGE
 - _2026-06-05_ — Tested no_carry (band=0.85-0.97|lookback=14.0|window=3.0|cross=1.0|minlife=14.0) → NO_EDGE
 - _2026-06-05_ — Tested smart_money (period=month|top=20|wr=0.6|pf=1.5|cons=0.7|pnl=500.0|whale=0.3|scale=0.1|slip=1.0) → NO_EDGE
@@ -52,14 +52,17 @@ _Auto-harvested from paper losses, reversal notes, and killed lanes. 59 lessons 
 - _2026-06-24_ — Tested smart_money_sweep (top=40|wr=0.6|pf=1.5|pnl=500.0|windows=6) → NO_EDGE: windows=6 eff_n=2 fav=0.44
 - _2026-08-18_ — Tested day_trade (book=orb_breakout|tf=5m|stop=1.0|target=1.5|cfg=a673ff0417) → NO_EDGE: be=0.629 wl=0.106
 - _2026-08-21_ — Tested day_trade (book=gap_fade|tf=5m|stop=1.5|target=px|cfg=4b216e2d71) → NO_EDGE: be=0.517 wl=0.098 drag=0.10
+- _2026-10-13_ — `crontab` hung indefinitely from a non-interactive agent session (macOS privacy prompt on the Mac's screen, nobody to click it). Schedule from agents with launchd plists (StartCalendarInterval), which need no TCC prompt, and wrap anything that may prompt in `timeout`.
 
-## silent-stall  (6)
-- _2026-10-13_ — Three macro guardians watched SETTLED markets for 26–42 days (Fed-hike-2026 pinned 1.00, Fed-Sep no-change 0.00, WTI-$90-August 0.00). cb_patterns printed "⚠️ RESOLVED? roll market_id" daily and the digest echoed it, but nobody rolled them, and the PolyLLM analyst read the pinned 1.00 as "Fed hike seen as certain" while real October hike odds were 18.5%. A warning that needs a human every month is a stall waiting to happen: guardian_roll.py now rolls by event TITLE (the Oct Fed market existed since 06-17 under a timestamp-suffixed slug, which is why the 08-16 note thought it didn't), readers ignore anything not confirmed live, and homeostasis FAILs on a settled guardian with no roll rule.
+## silent-stall  (8)
 - _2026-10-12_ — OBSERVER cron reported "ok" every day 09-03→10-12 while observer_scribe found 0 clean candidates (fetch_active only saw 500 markets) — zero forecasts for 40 days. A green cron status is not evidence of output: measure throughput (homeostasis observer_forecasts sensor), and let gamma filter server-side instead of filtering a truncated slice client-side.
 - _2026-10-12_ — paper_lab's 'NO-carry watch' book was INVERTED for months: pmxt_no_carry picked YES ≥ 0.85 and bought NO, i.e. 3–14¢ longshots. Its +$327 / +65% was one ticket (Pelino NO @ 0.085); the other five went to −100%. A book's headline P&L proves nothing until you check it trades the band it claims — homeostasis now senses every NO-carry book's positions against its own band.
 - _2026-10-12_ — no_carry_scan.fetch_active read 500 of ~16,900 markets: gamma caps pages at 100 rows but the loop stepped offset by 500, and gamma 422s past offset ~2,100 anyway. The 08-21 pagination fix covered five lanes and missed this one. Assert row counts against the known universe size, and page by keyset (liquidity_num_max), not offset.
 - _2026-10-12_ — PolyLLM :8765 had two supervisors: at boot on 10-04 vc-watchdog's nohup copy won the port, the launchd job crash-looped on 'address in use' for 8 days, and the survivor ran without POLYLLM_STREAM_PASSTHROUGH_MODELS. Health checks stayed green because *something* answered. One owner per port — check that the port's PID equals the launchd PID, not just that /healthz responds.
 - _2026-10-12_ — brier_loop score checked open rows in ledger order under a 25-check cap; the oldest rows (voided tennis 0.5/0.5, slugs gamma dropped) can never resolve and ate all 25 checks daily, so 816 past-end forecasts went unscored from early August and every forecast verdict froze at July's n. Capped work queues need terminal states and least-recently-checked ordering, and a backlog sensor.
+- _2026-10-13_ — Three macro guardians watched SETTLED markets for 26–42 days (Fed-hike-2026 pinned 1.00, Fed-Sep no-change 0.00, WTI-$90-August 0.00). cb_patterns printed "⚠️ RESOLVED? roll market_id" daily and the digest echoed it, but nobody rolled them, and the PolyLLM analyst read the pinned 1.00 as "Fed hike seen as certain" while real October hike odds were 18.5%. A warning that needs a human every month is a stall waiting to happen: guardian_roll.py now rolls by event TITLE (the Oct Fed market existed since 06-17 under a timestamp-suffixed slug, which is why the 08-16 note thought it didn't), readers ignore anything not confirmed live, and homeostasis FAILs on a settled guardian with no roll rule.
+- _2026-10-13_ — lessons.md was hand-edited on 10-13 instead of writing to lessons_ledger.jsonl; the next lessons.py run regenerated the file and silently deleted the guardian lesson. A rendered view is not a store: write lessons to the ledger (the source), never to the output file, and diff generated files before committing.
+- _2026-10-13_ — The Telegram Claude Code bot's token was revoked; launchd KeepAlive+ThrottleInterval 10 restarted it ~8,640×/day for days, every crash printing the rejected token into an unrotated bot.log (1.9 GB). A supervisor turns one hard failure into a disk-filling, secret-leaking loop: throttle long (300s), rotate logs, scrub secrets at the pipe, and alert on restart count, not just 'is it running'.
 
 ## signal / directional  (4)
 - _2026-08-19_ — Lost $-4.48 over 15 day trades (6 stops vs 2 targets; gross $-3.44 − costs $1.04)
