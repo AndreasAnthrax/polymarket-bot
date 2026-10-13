@@ -270,6 +270,9 @@ def chain(row: dict) -> dict:
 
 
 def cmd_open(a) -> int:
+    if a.bankroll:   # resize: stakes scale with bankroll (500 → 20/10 is ~4%/2%; sized-up drills deploy ~90%)
+        RULES.update(bankroll=a.bankroll, nc_stake=round(a.bankroll * 0.085, 2),
+                     obs_stake=round(a.bankroll * 0.034, 2), version=f"{RULES['version']}+b{a.bankroll:g}")
     date = now().date().isoformat()
     out = DIR / f"{date}.json"
     if out.exists() and not a.force:
@@ -366,6 +369,7 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
     o = sub.add_parser("open"); o.add_argument("--force", action="store_true")
+    o.add_argument("--bankroll", type=float, help="resize the drill (default 500, 10×$20 + 2×$10)")
     sub.add_parser("grade"); sub.add_parser("report")
     a = ap.parse_args()
     return {"open": cmd_open, "grade": cmd_grade, "report": cmd_report}[a.cmd](a)

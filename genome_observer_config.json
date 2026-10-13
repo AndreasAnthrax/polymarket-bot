@@ -49,14 +49,16 @@
     "restart_loop": {
       "match": "keepalive|crash-?loop|restarted .*×|restart(ing|ed) every",
       "covered_by": [
-        "launchd"
+        "launchd",
+        "restarts"
       ],
-      "dna": "throttle ≥300s, rotate logs, alert on restart COUNT — and the job must be inside the watched prefixes",
-      "partial": "launchd sensor checks last exit code, not restart COUNT; a KeepAlive loop between checks can look healthy"
+      "dna": "throttle ≥300s, rotate logs, alert on restart COUNT — and the job must be inside the watched prefixes"
     },
     "secret_in_log": {
       "match": "token .*into|printing the .*token|prints the token",
-      "covered_by": [],
+      "covered_by": [
+        "log_hygiene"
+      ],
       "dna": "scrub secrets at the pipe; grep logs for key shapes"
     },
     "generated_overwrite": {

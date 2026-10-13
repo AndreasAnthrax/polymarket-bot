@@ -20,6 +20,7 @@ import argparse
 import datetime as dt
 import json
 import os
+import re
 import subprocess
 import sys
 import time
@@ -193,6 +194,59 @@ def s_launchd(cfg) -> list[dict]:
                     ("last exit nonzero: " + ", ".join(f"{k}={v}" for k, v in bad.items())) if bad else "all watched jobs exited 0")]
 
 
+RESTARTS_STATE = BOT / "homeostasis_restarts.json"
+
+
+def s_restarts(cfg) -> list[dict]:
+    """restart_loop gene (10-13 Telegram bot: KeepAlive every 10s for days, last-exit looked fine
+    between checks). Count launchd `runs` per watched job; WARN when it climbs faster than allowed."""
+    jobs = _launchctl()
+    if jobs is None:
+        return [reading("restarts", NOT_SENSED, None, "launchctl unreadable")]
+    prev = json.loads(RESTARTS_STATE.read_text()) if RESTARTS_STATE.exists() else {}
+    t, cur, hot = now_utc(), {}, {}
+    for lbl in (l for l in jobs if any(l.startswith(p) for p in cfg["prefixes"])):
+        txt = subprocess.run(["launchctl", "print", f"gui/{os.getuid()}/{lbl}"],
+                             capture_output=True, text=True, timeout=10).stdout
+        m = re.search(r"^\s*runs = (\d+)", txt, re.M)
+        if not m:
+            continue
+        cur[lbl] = int(m.group(1))
+        p = prev.get("runs", {}).get(lbl)
+        hours = (t - ts(prev["at"])).total_seconds() / 3600 if prev.get("at") else 0
+        if p is not None and hours > 0 and cur[lbl] >= p and (cur[lbl] - p) / hours > cfg["max_runs_per_hour"]:
+            hot[lbl] = round((cur[lbl] - p) / hours, 1)
+    RESTARTS_STATE.write_text(json.dumps({"at": t.isoformat(), "runs": cur}))
+    if not prev:
+        return [reading("restarts", OK, len(cur), f"baselined {len(cur)} jobs")]
+    return [reading("restarts", WARN if hot else OK, hot or len(cur),
+                    ("restart loop: " + ", ".join(f"{k} {v}/h" for k, v in hot.items())) if hot
+                    else f"{len(cur)} jobs ≤{cfg['max_runs_per_hour']} runs/h")]
+
+
+_SECRET_RE = re.compile(rb"\d{8,10}:[A-Za-z0-9_-]{35}|sk-[A-Za-z0-9]{32,}|xox[bp]-[A-Za-z0-9-]{20,}|"
+                        rb"[MN][A-Za-z\d]{23,25}\.[\w-]{6}\.[\w-]{27,}")   # telegram, openai, slack, discord
+
+
+def s_log_hygiene(cfg) -> list[dict]:
+    """secret_in_log gene (10-13: a 1.9 GB bot.log printing the rejected token). Reads only the TAIL of
+    each log; reports file names, never the matched text."""
+    files = sorted({p for g in cfg["globs"] for p in Path.home().glob(g) if p.is_file()})
+    leaky, huge = [], []
+    for p in files:
+        size = p.stat().st_size
+        if size > cfg["max_mb"] * 1_048_576:
+            huge.append(f"{p.name} {size // 1_048_576}MB")
+        with p.open("rb") as f:
+            f.seek(max(0, size - cfg["tail_bytes"]))
+            if _SECRET_RE.search(f.read()):
+                leaky.append(str(p).replace(str(Path.home()), "~"))
+    return [reading("log_secrets", FAIL if leaky else OK, leaky or len(files),
+                    ("token-shaped string in " + ", ".join(leaky)) if leaky else f"{len(files)} logs clean"),
+            reading("log_size", WARN if huge else OK, huge or len(files),
+                    ("oversized: " + ", ".join(huge)) if huge else f"all ≤{cfg['max_mb']}MB")]
+
+
 def s_scoreboard(_cfg) -> dict:
     rows = jsonl("scoreboard.jsonl")
     if not rows:
@@ -293,7 +347,7 @@ def sense(cfg) -> list[dict]:
             rs.append(reading(fn.__name__[2:], NOT_SENSED, None, f"{type(e).__name__}: {e}"))
     for fn, key in ((s_throughput, "throughput"), (s_freshness, "freshness"), (s_polyllm, "polyllm"),
                     (s_launchd, "launchd"), (s_paper_books, "paper_books"), (s_lp_forward, "lp_forward"),
-                    (s_guardians, "guardians")):
+                    (s_guardians, "guardians"), (s_restarts, "restarts"), (s_log_hygiene, "log_hygiene")):
         try:
             rs.extend(fn(cfg[key]))
         except Exception as e:

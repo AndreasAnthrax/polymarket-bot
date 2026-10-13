@@ -123,5 +123,26 @@
       "cooldown_minutes": 30,
       "settle_seconds": 20
     }
+  },
+  "restarts": {
+    "prefixes": [
+      "com.andy.polymarket-",
+      "com.andy.reflex-",
+      "com.andydominguez.polyllm",
+      "com.andy.claude-",
+      "com.andy.polybot."
+    ],
+    "max_runs_per_hour": 6
+  },
+  "log_hygiene": {
+    "globs": [
+      "code/polymarket-bot/*.log",
+      "code/polymarket-bot/*.runlog",
+      "projects/*/bot.log",
+      "projects/*/data/bot.log",
+      ".openclaw/reflexes/*/launchd.*.log"
+    ],
+    "max_mb": 200,
+    "tail_bytes": 2000000
   }
 }
