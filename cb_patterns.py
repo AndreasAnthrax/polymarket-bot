@@ -43,7 +43,9 @@ GUARDIAN_LABELS = {
     # YES, price pinned 1.00 for 24d). No Oct/Nov/Dec per-meeting Fed market is listed yet,
     # so the slot rolled to the 2026 rate-hike question instead of a later meeting.
     "cb_fed_july_nochange": "Fed Jul no-chg (retired)",
-    "cb_fed_hike_2026_mkt": "Fed hike 2026", "cb_fed_sept_nochange": "Fed Sep no-chg",
+    # 2026-10-13: cb_fed_hike_2026_mkt / cb_fed_sept_nochange retired (settled, pinned 26d); labels
+    # now live on the watch itself ("label") and guardian_roll.py keeps them current on roll.
+    "cb_fed_hike_2026_mkt": "Fed hike 2026 (retired)", "cb_fed_sept_nochange": "Fed Sep (retired)",
     "pw_iran_invade_mkt": "US-Iran invade", "pw_russia_peace_mkt": "Rus-Ukr peace",
     "pw_china_taiwan_mkt": "Taiwan clash", "pw_oil_wti_mkt": "WTI $90",
 }
@@ -58,6 +60,22 @@ def power_of(watch: str) -> str:
 
 def is_guardian(name: str) -> bool:
     return "nochange" in name or name.endswith("_mkt")
+
+
+def label_of(name: str) -> str:
+    return (LIVE or {}).get(name) or GUARDIAN_LABELS.get(name, name)
+
+
+# 2026-10-13: guardian_roll.py (hourly, inside run_reflex.sh) records which guardians point at a
+# LIVE market. Only those are read: a removed watch leaves its snapshot file behind, and a settled
+# market sits pinned at 0/1 — both were being reported (and fed to the analyst) as live odds.
+# None = state file missing → fall back to the filename heuristic rather than going blind.
+sys.path.insert(0, str(BOT))
+try:
+    from guardian_roll import live_guardian_rows, live_guardians
+    LIVE, LIVE_ROWS = live_guardians(REFLEX), live_guardian_rows(REFLEX)
+except Exception:
+    LIVE = LIVE_ROWS = None
 
 
 def read_jsonl(p: Path) -> list[dict]:
@@ -89,7 +107,7 @@ def guardian_prices() -> dict[str, tuple[float, str]]:
         except (OSError, json.JSONDecodeError):
             continue
         name = snap.get("name", p.stem)
-        if not is_guardian(name):
+        if not is_guardian(name) or (LIVE is not None and name not in LIVE):
             continue
         try:
             out[name] = (float(snap.get("value")), snap.get("updated", ""))
@@ -140,8 +158,11 @@ def daily_section(rows: list[dict], today_row: dict, now: dt.datetime) -> tuple[
     live = guardian_prices()
     for name, (price, updated) in sorted(live.items()):
         prev_price = (prev or {}).get("guardians", {}).get(name)
-        delta = price - prev_price if prev_price is not None else None
-        delta_str = f"{delta:+.2f}" if delta is not None else "  new"
+        # a roll swaps the underlying market — yesterday's price is a different question, not a move
+        rolled_at = ((LIVE_ROWS or {}).get(name) or {}).get("rolled_at") or ""
+        rolled = bool(prev and rolled_at[:10] > prev["date"])
+        delta = price - prev_price if prev_price is not None and not rolled else None
+        delta_str = f"{delta:+.2f}" if delta is not None else (" roll" if rolled else "  new")
         if delta is not None and abs(delta) > abs(top_delta):
             top_move, top_delta = name, delta
         age_h = None
@@ -164,7 +185,7 @@ def daily_section(rows: list[dict], today_row: dict, now: dt.datetime) -> tuple[
         elif age_h is not None and age_h > 240:
             stale += 1
             flag = f"  ⚠️ no move in {age_h / 24:.0f}d — check market is still open"
-        out.append(f"    {GUARDIAN_LABELS.get(name, name):>15}: {price:.2f}  {delta_str}{flag}")
+        out.append(f"    {label_of(name):>17}: {price:.2f}  {delta_str}{flag}")
     out.append(f"  docs analyzed today: {today_row['docs']}")
     meta = {"top": top_move, "top_delta": top_delta, "stale": stale, "events": total}
     return out, meta
@@ -193,7 +214,7 @@ def weekly_section(rows: list[dict], today: dt.date) -> list[str]:
     moves = [(name, lasts[name] - firsts[name]) for name in lasts if name in firsts]
     if moves:
         name, move = max(moves, key=lambda kv: abs(kv[1]))
-        out.append(f"  biggest 7d guardian move: {GUARDIAN_LABELS.get(name, name)} {move:+.2f}")
+        out.append(f"  biggest 7d guardian move: {label_of(name)} {move:+.2f}")
     return out
 
 
@@ -216,7 +237,7 @@ def monthly_section(rows: list[dict], today: dt.date) -> list[str]:
         out.append(f"    {power:>10}: {n / days:.1f}/day")
     firsts, lasts = month_rows[0].get("guardians", {}), month_rows[-1].get("guardians", {})
     for name in sorted(set(firsts) & set(lasts)):
-        out.append(f"    drift {GUARDIAN_LABELS.get(name, name)}: "
+        out.append(f"    drift {label_of(name)}: "
                    f"{firsts[name]:.2f} → {lasts[name]:.2f}")
     out.append(f"  docs analyzed: {sum(r.get('docs', 0) for r in month_rows)}")
     return out

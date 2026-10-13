@@ -104,6 +104,24 @@ def s_throughput(cfg) -> list[dict]:
     return out
 
 
+def off_window_minutes(window: list[int] | None) -> float:
+    """Minutes since an [start_h, end_h) ET duty window last closed; 0 while it is open. Lets a
+    sensor for a windowed job (live_pulse runs 08:00–20:59 ET → [8, 21]) add its scheduled off-time to the
+    staleness budget instead of crying stale every night (2026-10-13: 3 false WARNs at 07:27 ET)."""
+    if not window:
+        return 0.0
+    from zoneinfo import ZoneInfo
+    et = now_utc().astimezone(ZoneInfo("America/New_York"))
+    start, end = window
+    if start <= et.hour < end:
+        # first hour after opening: the first run hasn't landed yet — still owe the overnight gap
+        return float((start + 24 - end) * 60) if et.hour == start else 0.0
+    closed = et.replace(hour=end, minute=0, second=0, microsecond=0)
+    if et < closed:
+        closed -= dt.timedelta(days=1)
+    return (et - closed).total_seconds() / 60
+
+
 def s_freshness(cfg) -> list[dict]:
     out = []
     for f in cfg:
@@ -112,8 +130,10 @@ def s_freshness(cfg) -> list[dict]:
             out.append(reading(f"fresh:{f['file']}", NOT_SENSED, None, "file missing"))
             continue
         age_h = (time.time() - p.stat().st_mtime) / 3600
-        st = OK if age_h <= f["max_age_hours"] else WARN
-        out.append(reading(f"fresh:{f['file']}", st, round(age_h, 1), f"{age_h:.1f}h old (max {f['max_age_hours']}h)"))
+        off_h = off_window_minutes(f.get("window_et")) / 60
+        st = OK if age_h <= f["max_age_hours"] + off_h else WARN
+        note = f" + {off_h:.1f}h off-window" if off_h else ""
+        out.append(reading(f"fresh:{f['file']}", st, round(age_h, 1), f"{age_h:.1f}h old (max {f['max_age_hours']}h{note})"))
     return out
 
 
@@ -228,8 +248,39 @@ def s_lp_forward(cfg) -> list[dict]:
         if bk.get("status") != "quoting":
             continue
         age_m = (time.time() - (bk.get("last_ts") or 0)) / 60
-        out.append(reading(f"lp:{slug[:30]}", OK if age_m <= cfg["max_stale_minutes"] else WARN,
-                           round(age_m), f"last step {age_m:.0f} min ago"))
+        off_m = off_window_minutes(cfg.get("window_et"))
+        note = f" (off-window {off_m:.0f} min)" if off_m else ""
+        out.append(reading(f"lp:{slug[:30]}", OK if age_m <= cfg["max_stale_minutes"] + off_m else WARN,
+                           round(age_m), f"last step {age_m:.0f} min ago{note}"))
+    return out
+
+
+def s_guardians(cfg) -> list[dict]:
+    """Every reflex-variant Polymarket guardian points at a LIVE market (2026-10-13: three macro
+    guardians sat on settled markets 26–42d and the analyst read a pinned 1.00 as 'Fed hike
+    certain'). guardian_roll.py rolls the ones with a roll spec hourly; what it cannot roll lands here."""
+    out = []
+    for d in cfg["pilot_dirs"]:
+        base = Path(d).expanduser()
+        variant = base.parent.name
+        p = base / "guardian_state.json"
+        if not p.exists():
+            out.append(reading(f"guardians:{variant}", NOT_SENSED, None, "guardian_state.json missing — guardian_roll.py not running?"))
+            continue
+        state = json.loads(p.read_text())
+        age_h = (now_utc() - (ts(state.get("checked_at")) or now_utc())).total_seconds() / 3600
+        rows = state.get("guardians", [])
+        dead = [r["name"] for r in rows if r.get("status") == "CLOSED_NO_ROLL"]
+        stuck = [r["name"] for r in rows if r.get("status") in ("CLOSED_NO_SUCCESSOR", "NOT_SENSED")]
+        if dead:
+            st, det = FAIL, f"settled, no roll spec — retire or re-point: {', '.join(dead)}"
+        elif stuck or age_h > cfg["max_age_hours"]:
+            st = WARN
+            det = (f"no successor yet: {', '.join(stuck)}" if stuck else "") + \
+                  (f"{'; ' if stuck else ''}state {age_h:.1f}h old (max {cfg['max_age_hours']}h)" if age_h > cfg["max_age_hours"] else "")
+        else:
+            st, det = OK, f"{len(rows)} live, {len(state.get('rolled', []))} rolled last check"
+        out.append(reading(f"guardians:{variant}", st, len(rows) - len(dead) - len(stuck), det))
     return out
 
 
@@ -241,7 +292,8 @@ def sense(cfg) -> list[dict]:
         except Exception as e:
             rs.append(reading(fn.__name__[2:], NOT_SENSED, None, f"{type(e).__name__}: {e}"))
     for fn, key in ((s_throughput, "throughput"), (s_freshness, "freshness"), (s_polyllm, "polyllm"),
-                    (s_launchd, "launchd"), (s_paper_books, "paper_books"), (s_lp_forward, "lp_forward")):
+                    (s_launchd, "launchd"), (s_paper_books, "paper_books"), (s_lp_forward, "lp_forward"),
+                    (s_guardians, "guardians")):
         try:
             rs.extend(fn(cfg[key]))
         except Exception as e:

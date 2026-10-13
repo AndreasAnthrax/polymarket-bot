@@ -48,6 +48,16 @@ GUARDIAN_LABELS = {
     "pw_china_taiwan_mkt": "China-Taiwan clash <2027", "pw_oil_wti_mkt": "WTI hits $90 this month",
 }
 
+# 2026-10-13: only guardians that guardian_roll.py last saw on a LIVE market reach the prompt,
+# labelled by the market's own question. On 10-12 this fed a settled, pinned-1.00 "Fed rate hike in
+# 2026" market as live odds and the note said "Fed hike seen as certain" (real Oct odds: 18.5%).
+sys.path.insert(0, str(BOT_DIR))
+try:
+    from guardian_roll import live_guardian_rows
+    LIVE = live_guardian_rows(REFLEX)
+except Exception:
+    LIVE = None
+
 PROMPT = """You are the desk analyst for a PAPER-ONLY Polymarket research bot. House rules you must
 respect: a high win COUNT is not edge; an edge exists only when a trials-gated Wilson bound clears
 the price; lane verdicts come from those gates, not from you. NEVER give trading advice or position
@@ -133,12 +143,17 @@ def guardian_lines() -> list[str]:
         name = snap.get("name", "")
         if not ("nochange" in name or name.endswith("_mkt")):
             continue
+        if LIVE is not None and name not in LIVE:
+            continue
         try:
             price = float(snap.get("value"))
         except (TypeError, ValueError):
             continue
-        delta = f" (Δ1d {price - prev[name]:+.2f})" if name in prev else ""
-        lines.append(f"  market-implied: {GUARDIAN_LABELS.get(name, name)} = {price:.0%}{delta}")
+        rolled = ((LIVE or {}).get(name) or {}).get("rolled_at") or ""
+        delta = (" (new market today)" if rolled[:10] == dt.date.today().isoformat()
+                 else f" (Δ1d {price - prev[name]:+.2f})" if name in prev else "")
+        label = (LIVE or {}).get(name, {}).get("question") or GUARDIAN_LABELS.get(name, name)
+        lines.append(f"  market-implied: {label} = {price:.0%}{delta}")
     return lines
 
 

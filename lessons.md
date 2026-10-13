@@ -1,6 +1,6 @@
 # Polymarket lessons — what doesn't kill us makes us stronger
 
-_Auto-harvested from paper losses, reversal notes, and killed lanes. 58 lessons across 7 root causes. Updated 2026-10-12._
+_Auto-harvested from paper losses, reversal notes, and killed lanes. 59 lessons across 7 root causes. Updated 2026-10-13._
 
 **Total paper losses logged: $-175.56** (tuition paid).
 
@@ -53,7 +53,8 @@ _Auto-harvested from paper losses, reversal notes, and killed lanes. 58 lessons 
 - _2026-08-18_ — Tested day_trade (book=orb_breakout|tf=5m|stop=1.0|target=1.5|cfg=a673ff0417) → NO_EDGE: be=0.629 wl=0.106
 - _2026-08-21_ — Tested day_trade (book=gap_fade|tf=5m|stop=1.5|target=px|cfg=4b216e2d71) → NO_EDGE: be=0.517 wl=0.098 drag=0.10
 
-## silent-stall  (5)
+## silent-stall  (6)
+- _2026-10-13_ — Three macro guardians watched SETTLED markets for 26–42 days (Fed-hike-2026 pinned 1.00, Fed-Sep no-change 0.00, WTI-$90-August 0.00). cb_patterns printed "⚠️ RESOLVED? roll market_id" daily and the digest echoed it, but nobody rolled them, and the PolyLLM analyst read the pinned 1.00 as "Fed hike seen as certain" while real October hike odds were 18.5%. A warning that needs a human every month is a stall waiting to happen: guardian_roll.py now rolls by event TITLE (the Oct Fed market existed since 06-17 under a timestamp-suffixed slug, which is why the 08-16 note thought it didn't), readers ignore anything not confirmed live, and homeostasis FAILs on a settled guardian with no roll rule.
 - _2026-10-12_ — OBSERVER cron reported "ok" every day 09-03→10-12 while observer_scribe found 0 clean candidates (fetch_active only saw 500 markets) — zero forecasts for 40 days. A green cron status is not evidence of output: measure throughput (homeostasis observer_forecasts sensor), and let gamma filter server-side instead of filtering a truncated slice client-side.
 - _2026-10-12_ — paper_lab's 'NO-carry watch' book was INVERTED for months: pmxt_no_carry picked YES ≥ 0.85 and bought NO, i.e. 3–14¢ longshots. Its +$327 / +65% was one ticket (Pelino NO @ 0.085); the other five went to −100%. A book's headline P&L proves nothing until you check it trades the band it claims — homeostasis now senses every NO-carry book's positions against its own band.
 - _2026-10-12_ — no_carry_scan.fetch_active read 500 of ~16,900 markets: gamma caps pages at 100 rows but the loop stepped offset by 500, and gamma 422s past offset ~2,100 anyway. The 08-21 pagination fix covered five lanes and missed this one. Assert row counts against the known universe size, and page by keyset (liquidity_num_max), not offset.
