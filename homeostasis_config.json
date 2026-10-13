@@ -90,7 +90,9 @@
     "prefixes": [
       "com.andy.polymarket-",
       "com.andy.reflex-",
-      "com.andydominguez.polyllm"
+      "com.andydominguez.polyllm",
+      "com.andy.claude-",
+      "com.andy.polybot."
     ]
   },
   "paper_books": {

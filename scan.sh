@@ -136,6 +136,12 @@ trap 'rm -rf "$LOCK_DIR"' EXIT
     || echo "genome.py failed or timed out (non-fatal)"
   bash "$BOT_DIR/poly_alert_post.sh" "$BOT_DIR/genome_brief.txt" 1510838213621715015 >/dev/null 2>&1 \
     || echo "genome alert post failed (non-fatal)"   # #poly-tripwires, promotion candidates only
+  timeout 60s "$PYTHON" "$BOT_DIR/genome_observer.py" harvest >/dev/null \
+    || echo "genome_observer.py failed or timed out (non-fatal)"
+  if [ -s "$BOT_DIR/genome_observer_alert.txt" ]; then   # written only when the uncovered-failure set changes
+    bash "$BOT_DIR/poly_alert_post.sh" "$BOT_DIR/genome_observer_alert.txt" 1510838213621715015 >/dev/null 2>&1 \
+      || echo "genome_observer alert post failed (non-fatal)"
+  fi
   timeout 300s "$PYTHON" "$BOT_DIR/paper_lab.py" run \
     || echo "paper_lab.py failed or timed out (non-fatal)"
   echo "[timing] paper_lab: $(($(date +%s) - T0))s"

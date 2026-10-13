@@ -1,0 +1,81 @@
+{
+  "_comment": "genome_observer.py signature taxonomy. A signature is the SHAPE of a failure, matched by regex over a lesson note (lowercased). covered_by lists what would catch it next time: homeostasis sensor families (keys of homeostasis_config.json, or 'throughput:<name>'), or 'guard:<module.fn>' for an in-code gate. Empty covered_by = a gap. Add shapes here, not in code.",
+  "since": "2026-05-01",
+  "min_recurrence_to_promote": 2,
+  "signatures": {
+    "partial_read": {
+      "match": "offset|paginat|page[sd]? |read \\d+ of|only saw \\d+|saw 500",
+      "covered_by": [
+        "throughput:observer_forecasts",
+        "guard:drill.min_universe"
+      ],
+      "dna": "assert rows_read ≈ rows_expected; a capped/paged reader must report its own count"
+    },
+    "green_status_no_output": {
+      "match": "reported \\\"ok\\\"|stayed green|green cron|looked dead|a green",
+      "covered_by": [
+        "throughput"
+      ],
+      "dna": "measure output volume per lane, never exit status alone"
+    },
+    "stale_target": {
+      "match": "settled|resolved\\?|pinned|watched .* for \\d+",
+      "covered_by": [
+        "guardians"
+      ],
+      "dna": "every watched id carries an end date; past it → roll or FAIL"
+    },
+    "dual_supervisor": {
+      "match": "two supervisors|address in use|won the port|nohup",
+      "covered_by": [
+        "polyllm"
+      ],
+      "dna": "port owner PID must equal the supervisor's PID"
+    },
+    "queue_head_of_line": {
+      "match": "head-of-line|ledger order|-check cap|can never resolve|backlog",
+      "covered_by": [
+        "brier_backlog"
+      ],
+      "dna": "capped work queues need terminal states + least-recently-checked order + a backlog sensor"
+    },
+    "inverted_logic": {
+      "match": "inverted|bought no, i\\.e|sign-flip|picked yes .* and bought no",
+      "covered_by": [
+        "paper_books"
+      ],
+      "dna": "assert each book's fills sit inside its own declared band"
+    },
+    "restart_loop": {
+      "match": "keepalive|crash-?loop|restarted .*×|restart(ing|ed) every",
+      "covered_by": [
+        "launchd"
+      ],
+      "dna": "throttle ≥300s, rotate logs, alert on restart COUNT — and the job must be inside the watched prefixes",
+      "partial": "launchd sensor checks last exit code, not restart COUNT; a KeepAlive loop between checks can look healthy"
+    },
+    "secret_in_log": {
+      "match": "token .*into|printing the .*token|prints the token",
+      "covered_by": [],
+      "dna": "scrub secrets at the pipe; grep logs for key shapes"
+    },
+    "generated_overwrite": {
+      "match": "hand-edited|regenerated the file|rendered view",
+      "covered_by": [],
+      "dna": "write to the source ledger, never the rendered file; diff generated files before commit"
+    },
+    "interactive_hang": {
+      "match": "hung indefinitely|privacy prompt|nobody to click",
+      "covered_by": [],
+      "dna": "agents schedule via launchd plists; wrap anything that may prompt in timeout"
+    },
+    "phantom_fill": {
+      "match": "phantom|dead_leg|non-fillable|instant-booked",
+      "covered_by": [
+        "guard:paper_sim.max_plausible_net_pct",
+        "guard:paper_sim.dead_leg"
+      ],
+      "dna": "book P&L at resolution; reject legs that cannot fill"
+    }
+  }
+}
