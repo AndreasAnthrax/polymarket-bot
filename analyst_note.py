@@ -63,6 +63,9 @@ respect: a high win COUNT is not edge; an edge exists only when a trials-gated W
 the price; lane verdicts come from those gates, not from you. NEVER give trading advice or position
 suggestions. "Outlook" means: state the market-implied odds (given below — they ARE the market's
 forecast), and say what upcoming event or data would move them. Be skeptical and concrete.
+RELEASES: data under "ALREADY RELEASED" has printed — report the printed number, what the market
+had expected, and how the Fed markets reacted; NEVER call it upcoming. Only name a dated event in a
+"Watch:" line if it appears under "SCHEDULED NEXT", and use that date.
 
 Write the daily analyst note with EXACTLY these section headers, in this order:
 ## OIL & ENERGY
@@ -166,9 +169,20 @@ def doc_tldrs(limit: int = 3) -> list[str]:
             for r in rows[-limit:] if r.get("tldr")]
 
 
+def release_tape() -> list[str]:
+    """release_tape.py output: what printed, the Fed-market reaction, and the dated calendar."""
+    p = BOT_DIR / "release_tape.txt"
+    try:
+        if (dt.datetime.now().timestamp() - p.stat().st_mtime) < 6 * 3600:
+            return p.read_text().splitlines()[1:]
+    except OSError:
+        pass
+    return []
+
+
 def gather_intel() -> str:
     titles = recent_titles_by_theme()
-    parts = []
+    parts = release_tape()
     for theme, _ in THEMES:
         parts.append(f"[{theme}]")
         parts += [f"  headline: {t}" for t in titles[theme]] or ["  (no fresh headlines)"]

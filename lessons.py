@@ -12,6 +12,7 @@ from __future__ import annotations
 import datetime as dt
 import hashlib
 import json
+import re
 import os
 import sqlite3
 from pathlib import Path
@@ -177,6 +178,34 @@ def load_existing_keys() -> set:
     return keys
 
 
+def salvage_hand_edits() -> list[dict]:
+    """10-13: a lesson typed straight into lessons.md was erased by the next render. Before
+    rebuilding, any bullet in the rendered file with no ledger row is promoted INTO the ledger
+    (under the section it was written in), so the render can never delete a human's note."""
+    if not OUT_MD.exists():
+        return []
+    known = set()
+    if LEDGER.exists():
+        for line in LEDGER.read_text().splitlines():
+            try:
+                known.add(" ".join(str(json.loads(line).get("text", "")).split()))
+            except Exception:
+                pass
+    out, cause = [], "other"
+    for line in OUT_MD.read_text().splitlines():
+        h = re.match(r"^## (.+?)\s+\(\d+\)$", line)
+        if h:
+            cause = h.group(1)
+        m = re.match(r"^- _([^_]+)_ — (.+)$", line)
+        if m and " ".join(m.group(2).split()) not in known:
+            text = m.group(2).strip()
+            out.append({"kind": "note", "key": hashlib.sha256(("manual|" + text).encode()).hexdigest()[:16],
+                        "cause": cause, "amount": None, "date": m.group(1), "text": text, "salvaged": True})
+    if out:
+        print(f"  salvaged {len(out)} hand-written line(s) from lessons.md into the ledger")
+    return out
+
+
 def main() -> int:
     state = None
     try:
@@ -184,7 +213,7 @@ def main() -> int:
     except Exception:
         pass
 
-    items = harvest(state) + harvest_trials() + harvest_day_sessions()
+    items = salvage_hand_edits() + harvest(state) + harvest_trials() + harvest_day_sessions()
     existing = load_existing_keys()
     new = [i for i in items if i["key"] not in existing]
     now = dt.date.today().isoformat()

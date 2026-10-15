@@ -247,6 +247,76 @@ def s_log_hygiene(cfg) -> list[dict]:
                     ("oversized: " + ", ".join(huge)) if huge else f"all ≤{cfg['max_mb']}MB")]
 
 
+def _etime_s(pid: str) -> int | None:
+    """Elapsed seconds of a pid from `ps -o etime=` ([[dd-]hh:]mm:ss — macOS has no etimes)."""
+    try:
+        e = subprocess.run(["ps", "-o", "etime=", "-p", pid], capture_output=True, text=True, timeout=5).stdout.strip()
+    except Exception:
+        return None
+    if not e:
+        return None
+    days, _, hms = e.rpartition("-")
+    parts = [int(x) for x in hms.split(":")]
+    while len(parts) < 3:
+        parts.insert(0, 0)
+    return (int(days) if days else 0) * 86400 + parts[0] * 3600 + parts[1] * 60 + parts[2]
+
+
+def s_hangs(cfg) -> list[dict]:
+    """interactive_hang gene (10-13: a job sat on a TCC/privacy prompt with nobody to click). A
+    scheduled (non-KeepAlive) job that is STILL running long after it should have exited is hung —
+    launchd shows it as merely 'running', and last-exit/restart sensors never fire because it never
+    exits. Daemons (plist has KeepAlive) are exempt; they are supposed to run forever."""
+    jobs = _launchctl()
+    if jobs is None:
+        return [reading("hangs", NOT_SENSED, None, "launchctl unreadable")]
+    la = Path.home() / "Library" / "LaunchAgents"
+    hung, checked = {}, 0
+    for lbl, (pid, _st) in jobs.items():
+        if pid == "-" or not any(lbl.startswith(p) for p in cfg["prefixes"]):
+            continue
+        plist = la / f"{lbl}.plist"
+        ka = subprocess.run(["plutil", "-extract", "KeepAlive", "raw", "-o", "-", str(plist)],
+                            capture_output=True, text=True, timeout=5)
+        if ka.returncode == 0 or lbl in cfg.get("exempt", []):
+            continue
+        checked += 1
+        age = _etime_s(pid)
+        limit = cfg.get("max_minutes_by_job", {}).get(lbl, cfg["max_minutes"])
+        if age is not None and age > limit * 60:
+            hung[lbl] = age // 60
+    worst = max(hung.values(), default=0)
+    status = FAIL if worst > 3 * cfg["max_minutes"] else WARN if hung else OK
+    return [reading("hangs", status, hung or checked,
+                    ("still running (hung?): " + ", ".join(f"{k} {v}min" for k, v in hung.items())) if hung
+                    else f"{checked} scheduled job(s) running, none past {cfg['max_minutes']}min")]
+
+
+def s_generated(cfg) -> list[dict]:
+    """generated_overwrite gene (10-13: a lesson hand-written into lessons.md was silently erased
+    when lessons.py re-rendered it from lessons_ledger.jsonl). Every bullet in a rendered view must
+    trace to a row in its source ledger; a bullet that doesn't is a hand edit the next render deletes."""
+    out = []
+    for g in cfg["views"]:
+        view, ledger = BOT / g["view"], BOT / g["ledger"]
+        if not view.exists() or not ledger.exists():
+            out.append(reading(f"generated:{g['view']}", NOT_SENSED, None, "view or ledger missing"))
+            continue
+        src = set()
+        for line in ledger.read_text().splitlines():
+            try:
+                src.add(" ".join(str(json.loads(line).get(g["field"], "")).split()))
+            except Exception:
+                pass
+        rx = re.compile(g["line_re"])
+        orphans = [m.group(1) for m in map(rx.match, view.read_text().splitlines())
+                   if m and " ".join(m.group(1).split()) not in src]
+        out.append(reading(f"generated:{g['view']}", WARN if orphans else OK, len(orphans) or len(src),
+                           (f"{len(orphans)} line(s) not in {g['ledger']} — hand edit, next render erases it: "
+                            + orphans[0][:80]) if orphans else f"every line traces to {g['ledger']}"))
+    return out
+
+
 def s_scoreboard(_cfg) -> dict:
     rows = jsonl("scoreboard.jsonl")
     if not rows:
@@ -347,7 +417,8 @@ def sense(cfg) -> list[dict]:
             rs.append(reading(fn.__name__[2:], NOT_SENSED, None, f"{type(e).__name__}: {e}"))
     for fn, key in ((s_throughput, "throughput"), (s_freshness, "freshness"), (s_polyllm, "polyllm"),
                     (s_launchd, "launchd"), (s_paper_books, "paper_books"), (s_lp_forward, "lp_forward"),
-                    (s_guardians, "guardians"), (s_restarts, "restarts"), (s_log_hygiene, "log_hygiene")):
+                    (s_guardians, "guardians"), (s_restarts, "restarts"), (s_log_hygiene, "log_hygiene"),
+                    (s_hangs, "hangs"), (s_generated, "generated")):
         try:
             rs.extend(fn(cfg[key]))
         except Exception as e:

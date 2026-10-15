@@ -63,12 +63,17 @@
     },
     "generated_overwrite": {
       "match": "hand-edited|regenerated the file|rendered view",
-      "covered_by": [],
+      "covered_by": [
+        "generated",
+        "guard:lessons.salvage_hand_edits"
+      ],
       "dna": "write to the source ledger, never the rendered file; diff generated files before commit"
     },
     "interactive_hang": {
       "match": "hung indefinitely|privacy prompt|nobody to click",
-      "covered_by": [],
+      "covered_by": [
+        "hangs"
+      ],
       "dna": "agents schedule via launchd plists; wrap anything that may prompt in timeout"
     },
     "phantom_fill": {

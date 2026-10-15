@@ -308,6 +308,9 @@ def main() -> int:
     if not qualified:
         print("\nNo traders pass the quality gate at these thresholds.")
         print(f"\n  [RESULT] NO_TRADERS top={a.top} qualified=0")
+        if a.brief:   # 2026-10-14: this path returned before writing, so the digest called a weekly run "stale"
+            BRIEF.write_text(f"SMART-MONEY COPY-TRADE — {dt.date.today()}\n  No traders pass the quality gate "
+                             f"(top {a.top}).\n\n  [RESULT] NO_TRADERS top={a.top} qualified=0\n")
         return 0
 
     positions = []

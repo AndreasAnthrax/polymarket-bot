@@ -79,6 +79,10 @@
     {
       "file": "genome_brief.txt",
       "max_age_hours": 30
+    },
+    {
+      "file": "release_tape.txt",
+      "max_age_hours": 2
     }
   ],
   "polyllm": {
@@ -144,5 +148,27 @@
     ],
     "max_mb": 200,
     "tail_bytes": 2000000
+  },
+  "hangs": {
+    "prefixes": [
+      "com.andy.polymarket-",
+      "com.andy.reflex-",
+      "com.andydominguez.polyllm",
+      "com.andy.claude-",
+      "com.andy.polybot."
+    ],
+    "max_minutes": 45,
+    "max_minutes_by_job": {},
+    "exempt": []
+  },
+  "generated": {
+    "views": [
+      {
+        "view": "lessons.md",
+        "ledger": "lessons_ledger.jsonl",
+        "field": "text",
+        "line_re": "^- _[^_]+_ — (.+)$"
+      }
+    ]
   }
 }

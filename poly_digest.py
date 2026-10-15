@@ -224,14 +224,49 @@ def line_scoreboard():
 
 def line_winquality():
     # Advisory honesty check: is today's candidate signal a real edge or good-looking statistics?
-    if not fresh("win_quality_brief.txt"):
-        return "🛡️ **Win-quality:** ⏳ stale"
+    wq = BOT / "win_quality_brief.txt"
+    age = (TODAY - dt.date.fromtimestamp(wq.stat().st_mtime)).days if wq.exists() else None
+    if age is None or age > 8:   # runs weekly with the Monday copy-trade check
+        return "🛡️ **Win-quality:** ⏳ stale (weekly — missed its Monday run)"
     t = read("win_quality_brief.txt")
     grade = grab(t, r"\[GRADE\]\s*(\w+)")
     why = grab(t, r"\[WHY\]\s*(.+)", "")
     icon = {"EDGE": "🟢", "WEAK_EDGE": "🟡", "FALSE_POSITIVE": "🔴", "NO_EDGE": "🟢", "NO_DATA": "⚪"}.get(grade, "•")
     tail = f" — _{why[:80]}_" if (why and grade not in ("EDGE",)) else ""
-    return f"🛡️ **Win-quality:** {icon} **{grade}**{tail}"
+    if grade == "?":
+        grade = grab(t, r"Verdict:\s*(\w+)")
+        icon = {"EDGE": "🟢", "WEAK_EDGE": "🟡", "FALSE_POSITIVE": "🔴", "NO_EDGE": "🟢", "NO_DATA": "⚪"}.get(grade, "•")
+    return f"🛡️ **Win-quality:** {icon} **{grade}**{tail} _(weekly, {age}d ago)_"
+
+
+def line_retired():
+    # 2026-10-14: retired lanes each printed their own "⏳ stale" / frozen-P&L line every day,
+    # which buried real staleness warnings. One line, no false alarms.
+    return ("💤 **Retired:** latency arb (07-04, no edge) · arb paper-sim (window ended 06-12, "
+            "−11.7% on 2 phantom-era trades) · day-trade lab (10-12, gross-negative)")
+
+
+def line_releases():
+    # release_tape.py (2026-10-14): what printed vs what the market expected, how the Fed markets
+    # reacted, and the next dated release — from the guardians' own Polymarket end dates.
+    p = BOT / "release_tape.json"
+    if not p.exists() or (dt.datetime.now().timestamp() - p.stat().st_mtime) > 6 * 3600:
+        return "📅 **Releases:** ⏳ release tape stale"
+    d = json.loads(p.read_text())
+    bits = []
+    for r in d.get("recent", [])[-1:]:
+        v = next((x for x in r.get("ladders", []) if x.startswith("VERDICT")), "")
+        wrong = re.search(r"WRONG on (\d+ of \d+)", v)
+        rx = (r.get("reaction") or [""])[0]
+        mv = re.search(r"biggest move ([+\-][\d.]+pt).*\((.+)\)", rx)
+        bits.append(f"{r['kind']} printed" + (f" — favourite wrong {wrong.group(1)}" if wrong else "")
+                    + (f", Fed hold {mv.group(1)}, {mv.group(2)}" if mv else ""))
+    up = d.get("upcoming", [])[:2]
+    if up:
+        bits.append("next: " + " · ".join(
+            f"{r['kind']} {dt.datetime.fromisoformat(r['at']):%a %b %d}" + (f" ({r['odds']})" if r.get("odds") else "")
+            for r in up))
+    return "📅 **Releases:** " + ("; ".join(bits) if bits else "nothing scheduled in 30d")
 
 
 def line_nocarry():
@@ -365,12 +400,12 @@ def line_lessons():
 def main() -> int:
     lines = [f"📊 **Polymarket Daily Digest — {TODAY}**",
              "_One-glance TL;DR of today's scans. Paper only — no live trades._", ""]
-    for fn in (line_scoreboard, line_arb, line_sim, line_strategy_v2, line_nocarry, line_lp,
-               line_latency, line_movers, line_toxicity, line_climate, line_forecasts,
+    for fn in (line_scoreboard, line_arb, line_strategy_v2, line_nocarry, line_lp,
+               line_releases, line_movers, line_toxicity, line_climate, line_forecasts,
                line_divergence, line_weather, line_xvenue, line_tripwire, line_smartmoney,
-               line_winquality, line_cb, line_daytrade, line_reflex_health,
+               line_winquality, line_cb, line_reflex_health,
                line_decision_layer, line_analyst,
-               line_lessons):
+               line_lessons, line_retired):
         try:
             l = fn()
         except Exception as e:  # never crash the digest on one bad parser
@@ -420,7 +455,7 @@ def main() -> int:
     # until last. The original guard sacrificed the analyst line immediately, which was fine
     # when the digest ran ~1400 chars — but once the four IPv6-stalled scanners came back it
     # ran ~2120, so the analyst line was being dropped every single day.
-    SHEDDABLE = ("**Movers:", "**Toxicity:", "**Cross-venue", "**Weather edge:",
+    SHEDDABLE = ("**Retired:", "**Movers:", "**Toxicity:", "**Cross-venue", "**Weather edge:",
                  "**Reflex health:", "**Forecast divergence:", "**Analyst")
     for label in SHEDDABLE:
         if len("\n".join(lines)) <= 1980:

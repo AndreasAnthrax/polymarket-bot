@@ -1,6 +1,6 @@
 # Polymarket lessons — what doesn't kill us makes us stronger
 
-_Auto-harvested from paper losses, reversal notes, and killed lanes. 62 lessons across 7 root causes. Updated 2026-10-13._
+_Auto-harvested from paper losses, reversal notes, and killed lanes. 64 lessons across 7 root causes. Updated 2026-10-14._
 
 **Total paper losses logged: $-175.56** (tuition paid).
 
@@ -54,7 +54,7 @@ _Auto-harvested from paper losses, reversal notes, and killed lanes. 62 lessons 
 - _2026-08-21_ — Tested day_trade (book=gap_fade|tf=5m|stop=1.5|target=px|cfg=4b216e2d71) → NO_EDGE: be=0.517 wl=0.098 drag=0.10
 - _2026-10-13_ — `crontab` hung indefinitely from a non-interactive agent session (macOS privacy prompt on the Mac's screen, nobody to click it). Schedule from agents with launchd plists (StartCalendarInterval), which need no TCC prompt, and wrap anything that may prompt in `timeout`.
 
-## silent-stall  (8)
+## silent-stall  (10)
 - _2026-10-12_ — OBSERVER cron reported "ok" every day 09-03→10-12 while observer_scribe found 0 clean candidates (fetch_active only saw 500 markets) — zero forecasts for 40 days. A green cron status is not evidence of output: measure throughput (homeostasis observer_forecasts sensor), and let gamma filter server-side instead of filtering a truncated slice client-side.
 - _2026-10-12_ — paper_lab's 'NO-carry watch' book was INVERTED for months: pmxt_no_carry picked YES ≥ 0.85 and bought NO, i.e. 3–14¢ longshots. Its +$327 / +65% was one ticket (Pelino NO @ 0.085); the other five went to −100%. A book's headline P&L proves nothing until you check it trades the band it claims — homeostasis now senses every NO-carry book's positions against its own band.
 - _2026-10-12_ — no_carry_scan.fetch_active read 500 of ~16,900 markets: gamma caps pages at 100 rows but the loop stepped offset by 500, and gamma 422s past offset ~2,100 anyway. The 08-21 pagination fix covered five lanes and missed this one. Assert row counts against the known universe size, and page by keyset (liquidity_num_max), not offset.
@@ -63,6 +63,8 @@ _Auto-harvested from paper losses, reversal notes, and killed lanes. 62 lessons 
 - _2026-10-13_ — Three macro guardians watched SETTLED markets for 26–42 days (Fed-hike-2026 pinned 1.00, Fed-Sep no-change 0.00, WTI-$90-August 0.00). cb_patterns printed "⚠️ RESOLVED? roll market_id" daily and the digest echoed it, but nobody rolled them, and the PolyLLM analyst read the pinned 1.00 as "Fed hike seen as certain" while real October hike odds were 18.5%. A warning that needs a human every month is a stall waiting to happen: guardian_roll.py now rolls by event TITLE (the Oct Fed market existed since 06-17 under a timestamp-suffixed slug, which is why the 08-16 note thought it didn't), readers ignore anything not confirmed live, and homeostasis FAILs on a settled guardian with no roll rule.
 - _2026-10-13_ — lessons.md was hand-edited on 10-13 instead of writing to lessons_ledger.jsonl; the next lessons.py run regenerated the file and silently deleted the guardian lesson. A rendered view is not a store: write lessons to the ledger (the source), never to the output file, and diff generated files before committing.
 - _2026-10-13_ — The Telegram Claude Code bot's token was revoked; launchd KeepAlive+ThrottleInterval 10 restarted it ~8,640×/day for days, every crash printing the rejected token into an unrotated bot.log (1.9 GB). A supervisor turns one hard failure into a disk-filling, secret-leaking loop: throttle long (300s), rotate logs, scrub secrets at the pipe, and alert on restart count, not just 'is it running'.
+- _2026-10-14_ — The PolyLLM analyst said 'watch the upcoming CPI report' hours after CPI printed: it was fed only market prices, never releases, so a printed number was invisible to it. And when given 'mkt had 48%' it read that as an expected value of 0.48%. An LLM fed numbers without meaning will invent the meaning: release_tape.py now hands it what printed, the probability the market gave that exact outcome, a plain verdict ('favourite WRONG on 3 of 4'), the reaction with its reversal spelled out, and a dated calendar it must use for Watch lines.
+- _2026-10-14_ — smart_money_sim's NO_TRADERS path returned before writing its brief, so from 09-28 the digest reported a lane that ran every Monday as 'stale', and a real staleness warning would have looked identical. Every exit path of a lane, including 'nothing qualified', must write its output; an empty result is a result.
 
 ## signal / directional  (4)
 - _2026-08-19_ — Lost $-4.48 over 15 day trades (6 stops vs 2 targets; gross $-3.44 − costs $1.04)
