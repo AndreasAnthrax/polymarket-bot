@@ -125,6 +125,10 @@ def cmd_snap() -> None:
 
 def cmd_grade() -> None:
     plan = json.loads(PLAN.read_text())
+    if plan.get("graded") and len(plan["graded"]["ladders"]) == len(plan["ladders"]) \
+            and all("pnl" in l for l in plan["legs"]):
+        print(f"already graded {plan['graded']['at']} — ledger untouched")
+        return
     graded = {}
     for key, rows in plan["ladders"].items():
         res = [(r, market(r["id"])) for r in rows]

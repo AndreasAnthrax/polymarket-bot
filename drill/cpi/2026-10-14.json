@@ -287,7 +287,8 @@
    "why_wrong": "OBSERVER LLM has no CPI nowcast; gate in-sample n=19; -100% on a miss",
    "question": "Will Core CPI YoY be 2.4% in September?",
    "entry": 0.54,
-   "shares": 18.52
+   "shares": 18.52,
+   "pnl": 8.52
   }
  ],
  "fed_pre": {
@@ -301,7 +302,58 @@
    "fed_oct_hold": 0.795,
    "fed_dec_hike": 0.755,
    "fed_cut_mar27": 0.16
+  },
+  {
+   "at": "2026-10-14T12:20:05+00:00",
+   "fed_oct_hold": 0.815,
+   "fed_dec_hike": 0.755,
+   "fed_cut_mar27": 0.155
+  },
+  {
+   "at": "2026-10-14T12:45:05+00:00",
+   "fed_oct_hold": 0.565,
+   "fed_dec_hike": 0.785,
+   "fed_cut_mar27": 0.155
+  },
+  {
+   "at": "2026-10-14T14:30:03+00:00",
+   "fed_oct_hold": 0.605,
+   "fed_dec_hike": 0.785,
+   "fed_cut_mar27": 0.155
   }
  ],
- "sha256": "e70a0d7446916bd76db58a824c817d7803317fadae39474a4e843095f296b7c1"
+ "sha256": "e70a0d7446916bd76db58a824c817d7803317fadae39474a4e843095f296b7c1",
+ "graded": {
+  "at": "2026-10-15T01:35:50+00:00",
+  "ladders": {
+   "cpi_mom": {
+    "winner": [
+     "0.6%"
+    ],
+    "pre_prob_of_winner": 0.485,
+    "brier": 0.4011
+   },
+   "cpi_yoy": {
+    "winner": [
+     "3.7%"
+    ],
+    "pre_prob_of_winner": 0.375,
+    "brier": 0.5967
+   },
+   "core_mom": {
+    "winner": [
+     "0.3%"
+    ],
+    "pre_prob_of_winner": 0.305,
+    "brier": 0.767
+   },
+   "core_yoy": {
+    "winner": [
+     "2.6%"
+    ],
+    "pre_prob_of_winner": 0.1,
+    "brier": 1.1442
+   }
+  }
+ }
 }
