@@ -72,3 +72,4 @@ lp_forward_state.json
 # genome bank + generated books (genome_config.json is source)
 genome/
 homeostasis_state.json
+market_observer_snapshot.json

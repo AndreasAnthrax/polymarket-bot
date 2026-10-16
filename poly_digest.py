@@ -125,16 +125,33 @@ def line_toxicity():
 
 
 def line_climate():
-    files = sorted(glob.glob(str(BOT / "wiki/market-signals/climate-*.md")))
+    # 2026-10-16: was BOT/wiki/… (never existed) — the climate cron writes into CLAUDE_TO_JARVIS/wiki.
+    files = sorted(glob.glob(str(Path.home() / "code/CLAUDE_TO_JARVIS/wiki/market-signals/climate-*.md")))
     if not files:
         return None
     p = Path(files[-1])
     if dt.date.fromtimestamp(p.stat().st_mtime) != TODAY:
         return None
     t = p.read_text()
-    mu = grab(t, r"mu_adj=([\d.]+)")
+    mu = grab(t, r"mu_adj[^=\n]*=\s*([\d.]+)")          # "mu_adj (projected …) = 1.0468 °C"
+    target = grab(t, r"\*\*Target:\*\*\s*([^\n]+)", "?")
+    if "NO MATCHING MARKET" in t:
+        return f"🌡️ **Climate signal:** mu_adj={mu}°C for {target} — no live Polymarket bucket to compare (target may be stale)"
     warn = len(re.findall(r"warning", t, re.I))
-    return f"🌡️ **Climate signal:** mu_adj={mu}" + (f", {warn} warning(s) (false-matches discarded)" if warn else "")
+    return f"🌡️ **Climate signal:** mu_adj={mu}°C ({target})" + (f", {warn} warning(s) (false-matches discarded)" if warn else "")
+
+
+def line_market_observer():
+    """2026-10-16: MARKET OBSERVER agent intake (observer_intake.py) — macro regime + NO-carry by regime."""
+    if not fresh("market_observer_brief.txt"):
+        return None
+    t = read("market_observer_brief.txt")
+    reg = grab(t, r"today: (\w+)", "?")
+    n = grab(t, r"(\d+) snapshots", "?")
+    ro = grab(t, r"risk_off n=(\d+)", "")
+    ro_ret = grab(t, r"risk_off .*?ret/leg ([+\-\d.]+%)", "")
+    tail = f" · NO-carry logged on risk-off days: n={ro}, ret/leg {ro_ret} (descriptive)" if ro else ""
+    return f"🛰️ **Market observer:** {reg} regime · {n} snapshots ingested{tail}"
 
 
 def line_forecasts():
@@ -401,7 +418,7 @@ def main() -> int:
     lines = [f"📊 **Polymarket Daily Digest — {TODAY}**",
              "_One-glance TL;DR of today's scans. Paper only — no live trades._", ""]
     for fn in (line_scoreboard, line_arb, line_strategy_v2, line_nocarry, line_lp,
-               line_releases, line_movers, line_toxicity, line_climate, line_forecasts,
+               line_releases, line_market_observer, line_movers, line_toxicity, line_climate, line_forecasts,
                line_divergence, line_weather, line_xvenue, line_tripwire, line_smartmoney,
                line_winquality, line_cb, line_reflex_health,
                line_decision_layer, line_analyst,

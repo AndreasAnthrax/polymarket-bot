@@ -20,6 +20,7 @@ cd "$BOT_DIR"
   "$PYTHON" "$BOT_DIR/xvenue_scan.py"         >/dev/null 2>&1 || echo "xvenue_scan.py failed (non-fatal)"
   "$PYTHON" "$BOT_DIR/world_intel_scan.py"    >/dev/null 2>&1 || echo "world_intel_scan.py failed (non-fatal)"
   "$PYTHON" "$BOT_DIR/pmxt_readonly_scan.py"  >/dev/null 2>&1 || echo "pmxt_readonly_scan.py failed (non-fatal)"
+  "$PYTHON" "$BOT_DIR/observer_intake.py"     >/dev/null 2>&1 || echo "observer_intake.py failed (non-fatal)"
   # refresh the scorecard + lessons ledger so the digest reads today's numbers (observe-only)
   "$PYTHON" "$BOT_DIR/scoreboard.py" >/dev/null || echo "scoreboard.py failed (non-fatal)"
   "$PYTHON" "$BOT_DIR/lessons.py"    >/dev/null || echo "lessons.py failed (non-fatal)"

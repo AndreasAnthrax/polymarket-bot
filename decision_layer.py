@@ -340,6 +340,7 @@ def add_context(candidates: list[Candidate]) -> dict[str, Any]:
             "patterns": fresh("patterns_brief.txt"),
             "world_intel": fresh("world_intel_snapshot.json"),
             "pmxt_readonly": fresh("pmxt_readonly_snapshot.json"),
+            "market_observer": fresh("market_observer_snapshot.json"),
         },
         "signals": [],
         "veto_themes": [],
@@ -358,6 +359,12 @@ def add_context(candidates: list[Candidate]) -> dict[str, Any]:
         context["signals"].extend(guardians[:6])
     if stale and stale != "0":
         context["veto_themes"].append(f"{stale} stale guardian(s) need roll check")
+    mo = read_json("market_observer_snapshot.json")
+    if mo and fresh("market_observer_snapshot.json"):
+        context["signals"].append(f"Market observer: {mo.get('regime', '?')} regime ({mo.get('snapshots', '?')} snapshots ingested)")
+        if mo.get("regime") == "risk_off":
+            context["veto_themes"].append("market observer: RISK-OFF day — NO-carry legs logged on risk-off days have "
+                                          "underperformed (descriptive, small n); prefer no new tail/carry entries")
     if "docs analyzed today: 0" in cb or "new=0" in doc:
         context["signals"].append("PDF analyst found no new docs today")
     elif doc:

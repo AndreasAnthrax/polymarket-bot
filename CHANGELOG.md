@@ -5,6 +5,21 @@ Everything here is PAPER ONLY. No release adds a wallet, order, or promotion pat
 
 ---
 
+## v2026.10.16.1 "Observer Intake" (2026-10-16)
+
+| Component | Version | Change |
+|---|---|---|
+| `observer_intake.py` | 1.0 (new) | Ingests the MARKET OBSERVER agent's yfinance snapshots (86 since 2026-05-31) into `market_observer_ledger.jsonl`. Labels each day risk_off / neutral / risk_on and grades NO-carry outcomes by regime. |
+| `poly_digest.py` | 1.1 | New 🛰️ market-observer line. Climate line fixed: it read `BOT/wiki/` (never existed) and its `mu_adj` regex didn't match the file format. |
+| `poly_digest.sh` | 1.1 | Runs `observer_intake.py` daily before the decision layer. |
+| `decision_layer.py` | 1.1 | Market-observer regime in signals. RISK-OFF days add a veto theme for new tail/carry entries. |
+
+**First read (descriptive, not a verdict):** NO-carry legs logged on risk-off days won 77.8% vs 92.2% paid (n=27, −16.4%/leg). Neutral days: 92.4% vs 94.0% (n=317, −1.7%/leg). The risk-off sample is just 3 logging dates and is crypto-heavy. Daily NO-carry snapshots (v2026.10.16) will grow it.
+
+**Flagged, not changed:** the climate baseline (`CLAUDE_TO_JARVIS/work/ops/market_climate_baseline.py`) still targets the 2026-04 GISTEMP bucket and never finds a live market. Market observer's own `predict-market` forecasts stalled at 3 (2026-05-31).
+
+---
+
 ## v2026.10.16 "Daily Evolution" (2026-10-16)
 
 | Component | Version | Change |
