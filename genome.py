@@ -9,7 +9,9 @@
 #   human to notice — but under the same multiple-testing discipline as every other verdict.
 # @jarvis-warning: PAPER ONLY, and deliberately has NO promote/trade/execute path. Rules that keep a
 #   self-evolving search from becoming a false-positive factory:
-#     1. Forward-only fitness. No backtest, no replay of data a gene's parents already saw.
+#     1. Forward-only fitness for SELECTION and VERDICTS. genome_replay.py (2026-10-16) evolves a separate
+#        replay population on resolved history daily, but only as a prior: its holdout-cleared champion
+#        is spawned here as an ordinary gene and must earn its own forward evidence.
 #     2. Gates outrank fitness, and an UNMEASURED gate FAILS. A gene with too few settled events cannot
 #        be selected OR retired — selecting on noise is exactly the trap.
 #     3. Every gene that reaches a verdict is a trials.py family, so N (and the deflated bar) rises with
@@ -177,7 +179,8 @@ def evaluate(g: dict, lane_cfg: dict) -> dict:
     lo = float(g["params"].get("min_no", 0)) - 0.005
     gates = {
         "book_exists": True,
-        "enough_evidence": n >= lane_cfg["min_settled_events"],
+        # selection may start on fewer events than a verdict needs (verdicts still require min_settled_events)
+        "enough_evidence": n >= lane_cfg.get("min_settled_events_selection", lane_cfg["min_settled_events"]),
         "drawdown_ok": float(st.get("max_drawdown") or 0) <= lane_cfg["max_drawdown"],
         "band_respected": all(float(x["entry_price"]) >= lo for x in st.get("open_positions", []) + closed),
     }
@@ -280,13 +283,19 @@ def cmd_daily(conf: dict, force_generation: bool = False) -> str:
             g["eval"] = e
             g["history"] = (g.get("history", []) + [{"date": today(), "events": e.get("events"),
                                                       "margin": e.get("edge_margin")}])[-60:]
-            if e.get("gates", {}).get("enough_evidence"):
+            if e.get("gates", {}).get("enough_evidence") and e["events"] >= lc["min_settled_events"]:
                 verdict = "EDGE" if (e["edge_margin"] or -1) > 0 and e["passes"] else "NO_EDGE"
                 trials.record("genome", f"{lane}|{g['gene_id']}", n=e["events"], stat=e["edge_margin"],
                               verdict=verdict, note=json.dumps(g["params"], sort_keys=True))
                 if verdict == "EDGE" and g["status"] == ALIVE:
                     g["status"] = CANDIDATE
                     events.append(f"PROMOTION CANDIDATE {g['gene_id']} ({lane}) — human review required")
+        if lane == "no_carry" and "replay" in conf:
+            try:
+                import genome_replay
+                events += genome_replay.daily(conf, bank)
+            except Exception as exc:      # replay is a prior — never block the forward genome
+                events.append(f"replay failed: {exc!r}")
         r = generation_step(conf, bank, lane, force_generation)
         if r.get("ran") or "generation" in r:
             events.append(f"{lane} generation {r.get('generation')}: {r.get('why') or 'born ' + str(len(r['born'])) + ', retired ' + str(len(r['retired']))}")
@@ -300,14 +309,14 @@ def report(conf: dict, bank: dict, events: list[str] | None = None) -> str:
     alert = any(e.startswith("PROMOTION") for e in events)
     lines = [(f"ALERT 🧬 genome — {'; '.join(e for e in events if e.startswith('PROMOTION'))}" if alert
               else f"QUIET 🧬 genome — {today()}"),
-             "PAPER ONLY. Fitness = forward settled events; selection waits for evidence; no auto-promotion.", ""]
+             "PAPER ONLY. Fitness = forward settled events; replay history is a prior only; no auto-promotion.", ""]
     for lane, lc in conf["lanes"].items():
         genes = sorted((g for g in bank["genes"].values() if g["lane"] == lane),
                        key=lambda g: ({CANDIDATE: 0, ALIVE: 1, RETIRED: 2}[g["status"]], -fitness_key(g, lc)[0]))
         gens = [x for x in bank["generations"] if x["lane"] == lane]
         lines.append(f"── {lane}: {sum(g['status'] == ALIVE for g in genes)} alive / {len(genes)} ever "
                      f"| generations run {sum(1 for x in gens if x.get('ran'))} "
-                     f"| needs {lc['min_settled_events']} settled events per gene before selection")
+                     f"| selection at {lc.get('min_settled_events_selection', lc['min_settled_events'])} settled events, verdict at {lc['min_settled_events']}")
         for g in genes[:12]:
             e = evaluate(g, lc) if g["status"] != RETIRED else (g.get("eval") or {})   # live, not the daily cache
             p = g["params"]
@@ -315,8 +324,11 @@ def report(conf: dict, bank: dict, events: list[str] | None = None) -> str:
             lines.append(
                 f"  {g['status'][:5]:5} {g['gene_id'][:8]} g{g['generation']} | NO {p['min_no']:.2f}-{p['max_no']:.3f} "
                 f"liq≥${p['min_liquidity']:,.0f} {p['min_days']}-{p['max_days']}d prim={'skip' if p['skip_primaries'] else 'keep'} "
-                f"clus≤{p['max_per_cluster']} | events {e.get('events', 0)}/{lc['min_settled_events']} open {e.get('open', 0)} "
+                f"clus≤{p['max_per_cluster']} | events {e.get('events', 0)}/{lc.get('min_settled_events_selection', lc['min_settled_events'])} open {e.get('open', 0)} "
                 f"| margin {'n/a' if m is None else f'{m:+.3f}'}")
+    rb = BOT / "genome_replay_brief.txt"
+    if rb.exists():
+        lines += [""] + rb.read_text().strip().splitlines()[:-1]
     if events:
         lines += [""] + [f"• {e}" for e in events]
     alive = sum(g["status"] == ALIVE for g in bank["genes"].values())

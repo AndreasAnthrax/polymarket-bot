@@ -32,6 +32,9 @@ BRIEF = BOT / "lp_forward_brief.txt"
 SINGLE_SIDED_DIVISOR = 3.0   # Polymarket: one-sided quoting scores Q/3 while 0.10 <= mid <= 0.90
 
 
+MAX_LOSS_FRAC = 0.25   # pull quotes once a book has lost this share of its capital
+
+
 def now_utc() -> dt.datetime:
     return dt.datetime.now(dt.timezone.utc)
 
@@ -139,7 +142,17 @@ def step(slug: str, bk: dict) -> None:
 
     # 3. Re-quote (join the touch, equal shares both sides) unless past the event cutoff.
     stop = dt.datetime.fromisoformat(bk["stop_quoting_at"])
-    if now >= stop or not snap["accepting"]:
+    # 2026-10-16: loss stop. The Lula book quoted on for days at -39% because only the event cutoff
+    # and the inventory cap could pull quotes. Past max_loss_frac of capital we stop adding risk and
+    # hold the inventory to resolution (no simulated exit — that would invent a fill).
+    net = bk["cash"] + bk["inventory"] * snap["mid"] + bk["rewards"]
+    loss_stop = net <= -bk.get("max_loss_frac", MAX_LOSS_FRAC) * bk["capital"]
+    if loss_stop or bk["status"] == "stopped_loss":
+        if bk["status"] != "stopped_loss":
+            log({"slug": slug, "event": "loss_stop", "net": round(net, 2), "capital": bk["capital"]})
+        bk["quotes"] = None
+        bk["status"] = "stopped_loss"
+    elif now >= stop or not snap["accepting"]:
         if bk.get("quotes"):
             log({"slug": slug, "event": "quotes_pulled", "reason": "event cutoff" if now >= stop else "not accepting"})
         bk["quotes"] = None

@@ -16,10 +16,10 @@ cd "$BOT_DIR"
 {
   echo "=== no_carry_logger cron: $(date '+%F %T') ==="
   "$PYTHON" "$BOT_DIR/no_carry_logger.py" resolve
-  if [ "$(date +%u)" -eq 1 ]; then
-    echo "--- Monday: snapshot new long-tail markets ---"
-    "$PYTHON" "$BOT_DIR/no_carry_logger.py" snapshot
-  fi
+  # Daily since 2026-10-16 (was Mondays only): genome_replay learns from every resolved row, and
+  # snapshot dedupes by slug so daily runs only add markets listed since yesterday.
+  echo "--- snapshot new long-tail markets ---"
+  "$PYTHON" "$BOT_DIR/no_carry_logger.py" snapshot
   "$PYTHON" "$BOT_DIR/no_carry_logger.py" report
   "$PYTHON" "$BOT_DIR/no_carry_edge_alert.py" \
     || echo "no_carry_edge_alert.py failed (non-fatal)"

@@ -214,7 +214,11 @@ def s_restarts(cfg) -> list[dict]:
         cur[lbl] = int(m.group(1))
         p = prev.get("runs", {}).get(lbl)
         hours = (t - ts(prev["at"])).total_seconds() / 3600 if prev.get("at") else 0
-        if p is not None and hours > 0 and cur[lbl] >= p and (cur[lbl] - p) / hours > cfg["max_runs_per_hour"]:
+        # 2026-10-16: a StartInterval timer is SUPPOSED to run 3600/interval times an hour (release-tape
+        # at 300s = 12/h was flagged as a 15.7/h "restart loop"). Allow 1.5× the schedule, then flag.
+        iv = re.search(r"^\s*run interval = (\d+) seconds", txt, re.M)
+        allowed = max(cfg["max_runs_per_hour"], 1.5 * 3600 / int(iv.group(1))) if iv else cfg["max_runs_per_hour"]
+        if p is not None and hours > 0 and cur[lbl] >= p and (cur[lbl] - p) / hours > allowed:
             hot[lbl] = round((cur[lbl] - p) / hours, 1)
     RESTARTS_STATE.write_text(json.dumps({"at": t.isoformat(), "runs": cur}))
     if not prev:
