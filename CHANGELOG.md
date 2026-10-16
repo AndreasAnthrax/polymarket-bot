@@ -5,6 +5,23 @@ Everything here is PAPER ONLY. No release adds a wallet, order, or promotion pat
 
 ---
 
+## v2026.10.16.2 "Goldmine" (2026-10-16)
+
+| Component | Version | Change |
+|---|---|---|
+| `genome_history.py` | 1.0 (new) | One training set merged from `no_carry_ledger` + `calibration_ledger` + `pmxt_readonly_ledger`: 1,812 markets in the NO 0.80–0.99 band (2026-05-31 →), 395 resolved (was 344). Ended pmxt markets are resolved read-only via Gamma and cached in `genome/pmxt_outcomes.json`. Every row is tagged with its entry-day market-observer regime. `brier_ledger` is excluded (no liquidity). |
+| `genome_replay.py` | 1.1 | Trains on the merged history. Selection = 4-fold consistency (mean − 1·stdev of fold scores). New `burnin` command. Replay state reset, with the old one archived. |
+| `genome.py` | 2.1 | New locus `skip_risk_off` (bool). `normalize()` defaults missing loci on copies, so existing gene ids and paper books are untouched. |
+| `genome_config.json` | 2.1 | Adds the `skip_risk_off` locus, `cv_folds` 4, `cv_lambda` 1.0. |
+| `paper_lab.py` | 1.1 | Genes with `skip_risk_off` open nothing new on market-observer risk-off days. A stale or missing regime means no skip. |
+| `scan.sh` | 1.1 | Runs `observer_intake.py` + `genome_history.py` before `genome.py`. |
+
+**Why the fitness changed:** in a 21-generation sandbox on the merged data, single-score selection overfit: train ret/leg went −0.8% → +3.2% while holdout fell −0.7% → −1.7%. The 4-fold consistency score generalized: holdout −0.7% → +1.5% in sandbox.
+
+**Burn-in result (21 generations, live state):** champion `3aa6abbc` (NO 0.84–0.99, liq ≥ $11.1k, 0–120d, cluster ≤ 2). Holdout ret/leg went −0.69% → −0.08%, train −0.79% → +0.09%. That is not positive on held-out events, so no spawn. Honest read: the best filters bring NO-carry to about breakeven versus the crowd, not to an edge.
+
+---
+
 ## v2026.10.16.1 "Observer Intake" (2026-10-16)
 
 | Component | Version | Change |

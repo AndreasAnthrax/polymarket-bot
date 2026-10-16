@@ -23,6 +23,7 @@ import collections
 import hashlib
 import json
 import math
+import statistics
 import re
 from pathlib import Path
 
@@ -53,15 +54,10 @@ def event_key(r: dict) -> str:
 
 
 def load_rows() -> list[dict]:
-    """First sighting of each slug (the earliest snapshot is when a gene would have bought it)."""
-    seen: dict[str, dict] = {}
-    for line in LEDGER.read_text().splitlines():
-        if not line.strip():
-            continue
-        r = json.loads(line)
-        if r["slug"] not in seen or r["snapshot_date"] < seen[r["slug"]]["snapshot_date"]:
-            seen[r["slug"]] = r
-    rows = sorted(seen.values(), key=lambda r: (r["snapshot_date"], r["slug"]))
+    """Merged history (genome_history.py, 2026-10-16): no_carry + calibration + pmxt ledgers, earliest
+    in-band sighting per slug, each tagged with the market-observer regime of its entry day."""
+    import genome_history
+    rows = genome_history.build(fetch=False)
     for r in rows:
         r["event"] = event_key(r)
     return rows
@@ -90,6 +86,8 @@ def picks(params: dict, rows: list[dict], clusters: dict) -> list[dict]:
         if r["liquidity"] < params["min_liquidity"]:
             continue
         if not (params["min_days"] <= r["days_at_entry"] <= params["max_days"]):
+            continue
+        if params.get("skip_risk_off") and r.get("regime") == "risk_off":
             continue
         if params["skip_primaries"] and re.search(r"primary|nominee|nomination|caucus", r["question"], re.I):
             continue
@@ -123,11 +121,26 @@ def score(taken: list[dict], holdout: bool, frac: float, weights: dict) -> dict:
             "mean_return": round(mean_ret, 4), "score": round(s, 5)}
 
 
+def fold_of(r: dict, k: int) -> int:
+    return int(hashlib.sha256(("fold|" + r["event"]).encode()).hexdigest()[:8], 16) % k
+
+
 def evaluate(params: dict, rows: list[dict], clusters: dict, rc: dict, weights: dict) -> dict:
+    """Selection score = consistency across K train folds: mean(fold scores) − λ·stdev(fold scores).
+    2026-10-16: on the merged history a single train score overfit (21 sandbox generations: train
+    ret/leg −0.8% → +3.2% while holdout fell −0.7% → −1.7%). The fold score generalized instead
+    (holdout −0.7% → +1.5%, train flat ≈ 0). A gene that only wins on one lucky slice is penalized."""
     taken = picks(params, rows, clusters)
     tr, ho = (score(taken, h, rc["holdout_frac"], weights) for h in (False, True))
-    if tr["events"] < rc["min_train_events"]:
+    k, lam = rc.get("cv_folds", 4), rc.get("cv_lambda", 1.0)
+    train_rows = [r for r in taken if not in_holdout(r, rc["holdout_frac"])]
+    folds = [score([r for r in train_rows if fold_of(r, k) == f], False, rc["holdout_frac"], weights) for f in range(k)]
+    if tr["events"] < rc["min_train_events"] or min(f["events"] for f in folds) < rc["min_train_events"] // k:
         tr["score"] = -9.0                              # can't select on a handful of events
+    else:
+        fs = [f["score"] for f in folds]
+        tr["score"] = round(statistics.mean(fs) - lam * statistics.pstdev(fs), 5)
+    tr["fold_scores"] = [f["score"] for f in folds]
     return {"train": tr, "holdout": ho}
 
 
@@ -139,7 +152,7 @@ def load_state() -> dict:
 
 def seed_population(conf: dict, bank: dict, rc: dict) -> list[dict]:
     lc = conf["lanes"][LANE]
-    pop = [g["params"] for g in bank["genes"].values() if g["lane"] == LANE]
+    pop = [genome.normalize(lc, g["params"]) for g in bank["genes"].values() if g["lane"] == LANE]
     i = 0
     while len(pop) < rc["population"]:
         pop.append(genome.mutate(lc, pop[i % len(pop)], genome.rng_for(conf["seed"], -1, i, "replay-seed")))
@@ -147,14 +160,17 @@ def seed_population(conf: dict, bank: dict, rc: dict) -> list[dict]:
     return [{"params": p} for p in pop[: rc["population"]]]
 
 
-def run_day(conf: dict, bank: dict, date: str) -> dict:
+def run_day(conf: dict, bank: dict, date: str, label: str | None = None) -> dict:
     lc, rc = conf["lanes"][LANE], conf["replay"]
     clusters = genome.base_book(lc).get("clusters") or {}
     rows = load_rows()
     st = load_state()
-    if st["days"] and st["days"][-1]["date"] == date:
-        return st["days"][-1]                            # one generation per day — idempotent re-runs
+    key = label or date
+    if st["days"] and st["days"][-1].get("label", st["days"][-1]["date"]) == key:
+        return st["days"][-1]                            # one generation per label — idempotent re-runs
     pop = st["population"] or seed_population(conf, bank, rc)
+    for g in pop:
+        g["params"] = genome.normalize(lc, g["params"])
     for g in pop:                                        # re-score every day: the ledger keeps resolving
         g.update(evaluate(g["params"], rows, clusters, rc, lc["fitness_weights"]))
         g["gene_id"] = genome.gene_id(LANE, g["params"])
@@ -165,7 +181,7 @@ def run_day(conf: dict, bank: dict, date: str) -> dict:
     seen = {g["gene_id"] for g in nxt}
     i = 0
     while len(nxt) < rc["population"] and i < rc["population"] * 20:
-        rng = genome.rng_for(conf["seed"], gen_no, i, f"replay|{date}")
+        rng = genome.rng_for(conf["seed"], gen_no, i, f"replay|{key}")
         a, b = (max((ranked[rng.randrange(len(ranked))] for _ in range(lc["selection"]["k"])),
                     key=lambda g: g["train"]["score"]) for _ in range(2))
         child = {k: (a if rng.random() < 0.5 else b)["params"][k] for k in lc["schema"]}   # uniform crossover
@@ -181,7 +197,7 @@ def run_day(conf: dict, bank: dict, date: str) -> dict:
         nxt.append(g)
     st["population"] = nxt
     best_ever = max((d["champion"]["train"]["score"] for d in st["days"]), default=None)
-    day = {"date": date, "generation": gen_no, "split": f"event-hash {rc['holdout_frac']:.0%}",
+    day = {"date": date, "label": key, "generation": gen_no, "split": f"event-hash {rc['holdout_frac']:.0%}",
            "resolved_rows": sum(r["status"] == "resolved" for r in rows),
            "champion": {k: champ[k] for k in ("gene_id", "params", "train", "holdout")},
            "improved": best_ever is None or champ["train"]["score"] > best_ever,
@@ -222,13 +238,14 @@ def report(st: dict | None = None) -> str:
     lines = [f"🧬🔁 genome replay — {d['date']} · generation {d['generation']} · {d['resolved_rows']} resolved markets",
              "PRIOR ONLY — selects on train events, checks on held-out events (" + d["split"] + "). Never promotes.",
              f"champion {c['gene_id'][:8]} | NO {p['min_no']:.2f}-{p['max_no']:.3f} liq≥${p['min_liquidity']:,.0f} "
-             f"{p['min_days']}-{p['max_days']}d prim={'skip' if p['skip_primaries'] else 'keep'} clus≤{p['max_per_cluster']}",
+             f"{p['min_days']}-{p['max_days']}d prim={'skip' if p['skip_primaries'] else 'keep'} clus≤{p['max_per_cluster']}"
+             f"{' risk-off=skip' if p.get('skip_risk_off') else ''}",
              f"  train   {tr['events']} events  win {tr.get('win_rate', 0):.1%}  W95↓ {tr.get('wilson', 0):.1%} vs paid {tr.get('implied', 0):.1%}  "
              f"margin {tr.get('margin', 0):+.3f}  ret/leg {tr.get('mean_return', 0):+.2%}",
              f"  holdout {ho['events']} events  win {ho.get('win_rate', 0):.1%}  W95↓ {ho.get('wilson', 0):.1%} vs paid {ho.get('implied', 0):.1%}  "
              f"margin {ho.get('margin', 0):+.3f}  ret/leg {ho.get('mean_return', 0):+.2%}"]
     trail = st["days"][-7:]
-    lines.append("trend (champion train score): " + "  ".join(f"{x['date'][5:]} {x['champion']['train']['score']:+.3f}" for x in trail))
+    lines.append("trend (champion cv score / holdout ret per leg): " + "  ".join(f"{x.get('label', x['date'])[5:]} {x['champion']['train']['score']:+.3f}/{x['champion']['holdout'].get('mean_return', 0):+.2%}" for x in trail))
     lines.append(f"[GENOME_REPLAY] gen={d['generation']} improved={d['improved']} train={tr['score']:+.4f} "
                  f"holdout_margin={ho.get('margin', 0):+.4f} spawned={d.get('spawned') or '-'}")
     text = "\n".join(lines) + "\n"
@@ -255,11 +272,27 @@ def daily(conf: dict, bank: dict) -> list[str]:
     return out
 
 
+def burnin(conf: dict, generations: int) -> str:
+    """Catch-up: run `generations` replay generations now (labels DATE#bN), then the normal spawn check.
+    Same fitness and holdout discipline as the daily step — just more generations on today's data."""
+    bank = genome.load_bank()
+    date = genome.today()
+    for i in range(1, generations + 1):
+        day = run_day(conf, bank, date, label=f"{date}#b{i}")
+    day["spawned"] = maybe_spawn(conf, bank, day)
+    st = load_state()
+    st["days"][-1] = day
+    genome.atomic_write(STATE, st)
+    genome.atomic_write(genome.GENES, bank)
+    genome.write_books(bank, conf)
+    return report()
+
+
 def selftest(conf: dict) -> str:
     rows = load_rows()
     lc, rc = conf["lanes"][LANE], conf["replay"]
     clusters = genome.base_book(lc).get("clusters") or {}
-    base = {k: genome.base_book(lc)[k] for k in lc["schema"]}
+    base = genome.normalize(lc, {k: genome.base_book(lc)[k] for k in lc["schema"] if k in genome.base_book(lc)})
     a = evaluate(base, rows, clusters, rc, lc["fitness_weights"])
     b = evaluate(base, rows, clusters, rc, lc["fitness_weights"])
     assert a == b, "replay evaluation must be deterministic"
@@ -274,10 +307,14 @@ def selftest(conf: dict) -> str:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description="daily replay evolution (prior only) for genome.py")
-    ap.add_argument("cmd", choices=("report", "selftest"))
+    ap.add_argument("cmd", choices=("report", "selftest", "burnin"))
+    ap.add_argument("--generations", type=int, default=14)
     a = ap.parse_args()
     conf = json.loads(genome.CONFIG.read_text())
-    print(report() if a.cmd == "report" else selftest(conf), end="" if a.cmd == "report" else "\n")
+    if a.cmd == "burnin":
+        print(burnin(conf, a.generations), end="")
+    else:
+        print(report() if a.cmd == "report" else selftest(conf), end="" if a.cmd == "report" else "\n")
     return 0
 
 

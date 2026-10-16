@@ -113,8 +113,15 @@ def satisfies(params: dict, constraints: list[list]) -> bool:
     return True
 
 
+def normalize(lane_cfg: dict, params: dict) -> dict:
+    """Loci added after a gene was born default to False (bool). Done on copies only: a stored gene's
+    params are never rewritten, because its gene_id (and paper_lab book id) hash them."""
+    return {**{k: False for k, s in lane_cfg["schema"].items() if s["type"] == "bool" and k not in params}, **params}
+
+
 def mutate(lane_cfg: dict, parent: dict, rng: random.Random) -> dict:
     schema, mut = lane_cfg["schema"], lane_cfg["mutation"]
+    parent = normalize(lane_cfg, parent)
     for _ in range(50):
         child = dict(parent)
         changed = False
@@ -213,7 +220,7 @@ def new_gene(lane: str, params: dict, generation: int, parent: str | None, origi
 
 def seed(conf: dict, bank: dict, lane: str) -> list[str]:
     lc = conf["lanes"][lane]
-    base = {k: base_book(lc)[k] for k in lc["schema"]}
+    base = normalize(lc, {k: base_book(lc)[k] for k in lc["schema"] if k in base_book(lc)})
     born = []
     founder = new_gene(lane, base, 0, None, "founder: hand-built book " + lc["base_book"])
     if founder["gene_id"] not in bank["genes"]:
@@ -324,7 +331,7 @@ def report(conf: dict, bank: dict, events: list[str] | None = None) -> str:
             lines.append(
                 f"  {g['status'][:5]:5} {g['gene_id'][:8]} g{g['generation']} | NO {p['min_no']:.2f}-{p['max_no']:.3f} "
                 f"liq≥${p['min_liquidity']:,.0f} {p['min_days']}-{p['max_days']}d prim={'skip' if p['skip_primaries'] else 'keep'} "
-                f"clus≤{p['max_per_cluster']} | events {e.get('events', 0)}/{lc.get('min_settled_events_selection', lc['min_settled_events'])} open {e.get('open', 0)} "
+                f"clus≤{p['max_per_cluster']}{' ro=skip' if p.get('skip_risk_off') else ''} | events {e.get('events', 0)}/{lc.get('min_settled_events_selection', lc['min_settled_events'])} open {e.get('open', 0)} "
                 f"| margin {'n/a' if m is None else f'{m:+.3f}'}")
     rb = BOT / "genome_replay_brief.txt"
     if rb.exists():
@@ -341,7 +348,7 @@ def report(conf: dict, bank: dict, events: list[str] | None = None) -> str:
 
 def selftest(conf: dict) -> str:
     lane, lc = next(iter(conf["lanes"].items()))
-    base = {k: base_book(lc)[k] for k in lc["schema"]}
+    base = normalize(lc, {k: base_book(lc)[k] for k in lc["schema"] if k in base_book(lc)})
     a = mutate(lc, base, rng_for(1, 2, 3, "t"))
     b = mutate(lc, base, rng_for(1, 2, 3, "t"))
     assert a == b, "mutation must be deterministic for a given (seed, gen, idx, purpose)"

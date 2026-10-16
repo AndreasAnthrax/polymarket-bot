@@ -346,7 +346,21 @@ def live_price_by_slug() -> dict[str, float]:
     return out
 
 
+def observer_regime(max_age_days: int = 3) -> str | None:
+    """Latest MARKET OBSERVER regime (observer_intake.py). None when missing or stale — a gene must not
+    sit out on an unmeasured regime."""
+    try:
+        snap = json.loads((BOT / "market_observer_snapshot.json").read_text())
+        age = (now_utc().date() - dt.date.fromisoformat(snap["date"])).days
+        return snap.get("regime") if age <= max_age_days else None
+    except Exception:
+        return None
+
+
 def live_no_carry_candidates(book_id: str, cfg: dict[str, Any], stake: float) -> list[dict[str, Any]]:
+    # genome locus skip_risk_off (2026-10-16): no NEW entries on a risk-off day; open legs are untouched.
+    if cfg.get("skip_risk_off") and observer_regime() == "risk_off":
+        return []
     lo = fnum(cfg.get("min_no"), 0.88)
     hi = fnum(cfg.get("max_no"), 0.97)
     liq_floor = fnum(cfg.get("min_liquidity"), 10000.0)

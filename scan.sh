@@ -132,6 +132,12 @@ trap 'rm -rf "$LOCK_DIR"' EXIT
 
   echo "[6/8] Genome (evaluate genes → generation if due → gene books) + paper lab multi-book runner..."
   T0=$(date +%s)
+  # 2026-10-16: refresh merged history inputs before the genome runs — market-observer regime
+  # (skip_risk_off locus + paper_lab) and Gamma outcomes for ended pmxt markets (genome_history.py).
+  timeout 60s "$PYTHON" "$BOT_DIR/observer_intake.py" >/dev/null 2>&1 \
+    || echo "observer_intake.py failed (non-fatal)"
+  timeout 300s "$PYTHON" "$BOT_DIR/genome_history.py" >/dev/null 2>&1 \
+    || echo "genome_history.py failed (non-fatal)"
   timeout 120s "$PYTHON" "$BOT_DIR/genome.py" daily >/dev/null \
     || echo "genome.py failed or timed out (non-fatal)"
   bash "$BOT_DIR/poly_alert_post.sh" "$BOT_DIR/genome_brief.txt" 1510838213621715015 >/dev/null 2>&1 \
